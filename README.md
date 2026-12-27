@@ -27,6 +27,7 @@ o que já está pronto. Para parar: `docker compose down`.
 | [Tecnologias](docs/tecnologias.md) | Linguagens, bibliotecas, contêineres e o papel de cada um |
 | [Desenvolvimento](docs/desenvolvimento.md) | Executar com recarga automática e testar, só com o Docker |
 | [Estrutura do projeto](docs/estrutura.md) | Onde fica cada parte do código e as convenções de teste |
+| [Identidade visual](docs/identidade-visual.md) | Cores, componentes e o efeito de tela e-ink |
 | [Segurança e dados](docs/seguranca.md) | Validações, limites e o que o aplicativo guarda |
 | [Licenças de terceiros](docs/licencas.md) | Componentes usados e suas licenças |
 

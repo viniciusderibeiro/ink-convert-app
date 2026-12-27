@@ -35,7 +35,7 @@ describe('QueueRow', () => {
   it('has no link before the conversion ends', () => {
     const w = mountApp(QueueRow, { item: queueItem(), selected: false })
     expect(w.find('[aria-label^="Baixar"]').exists()).toBe(false)
-    expect(w.text()).toContain('PDF · 1,0 KB · 3 páginas')
+    expect(w.text()).toContain('PDF / 1,0 KB / 3 páginas')
   })
 
   it('shows progress and offers cancel while converting', async () => {

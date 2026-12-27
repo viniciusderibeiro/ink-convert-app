@@ -1,82 +1,68 @@
 @import 'tailwindcss';
 
-/* Paleta própria, sóbria e densa, com uma única cor de destaque. */
-:root,
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg-primary: #1c1c1f;
-  --bg-secondary: #232327;
-  --bg-tertiary: #2b2b30;
-  --bg-hover: #323238;
-  --bg-active: #3a3a41;
-  --border: #34343a;
-  --border-strong: #46464e;
-  --text-normal: #e2e2e6;
-  --text-muted: #a3a3ad;
-  --text-faint: #75757f;
-  --accent: #8f7cf6;
-  --accent-hover: #a293f8;
-  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
-  --accent-fg: #ffffff;
-  --danger: #f2727a;
-  --danger-soft: color-mix(in srgb, var(--danger) 16%, transparent);
-  --success: #5fca8e;
-  --success-soft: color-mix(in srgb, var(--success) 16%, transparent);
-  --warning: #e8b85c;
-  --warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
-  --focus: #b3a6ff;
-  --shadow: 0 8px 32px rgb(0 0 0 / 0.45);
-  --paper: #f3f2ee;
+@font-face {
+  font-family: 'Lexend';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/Lexend-Latin.woff2') format('woff2');
+  unicode-range:
+    U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304,
+    U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9,
+    U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022,
+    U+2026, U+2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Lexend';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/Lexend-LatinExt.woff2') format('woff2');
+  unicode-range:
+    U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+19D, U+1A0-1A1, U+1AF-1B0, U+1C4-1D4,
+    U+1E6-1E7, U+1EA-1EB, U+1F1-1F2, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+272, U+2BC, U+2BE-2BF,
+    U+2C7-2C8, U+2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17,
+    U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E37, U+1E3A-1E3B, U+1E42-1E49,
+    U+1E4C-1E53, U+1E5A-1E5B, U+1E5E-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93,
+    U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD,
+    U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD, U+2113;
 }
 
+/* Identidade de papel digital: só os quatro tons de uma tela e-ink (ver docs/identidade-visual.md).
+   Sem cor, os estados se distinguem por ícone, texto, preenchimento e borda. */
+:root {
+  --color-dark: #000000;
+  --color-gray: #555555;
+  --color-surface: #aaaaaa;
+  --color-light: #ffffff;
+}
+
+:root,
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg-primary: #ffffff;
-  --bg-secondary: #f6f6f7;
-  --bg-tertiary: #ececef;
-  --bg-hover: #e6e6ea;
-  --bg-active: #dcdce2;
-  --border: #e1e1e6;
-  --border-strong: #c9c9d1;
-  --text-normal: #222226;
-  --text-muted: #5c5c66;
-  --text-faint: #8b8b95;
-  --accent: #6a52e8;
-  --accent-hover: #5a42d8;
-  --accent-fg: #ffffff;
-  --danger: #c9343e;
-  --success: #1f8a50;
-  --warning: #a8700a;
-  --focus: #6a52e8;
-  --shadow: 0 8px 32px rgb(0 0 0 / 0.14);
-  --paper: #f3f2ee;
+  --paper: var(--color-light);
+  --ink: var(--color-dark);
+  --ink-soft: var(--color-gray);
+}
+
+/* O tema escuro é a mesma tela com as cores invertidas, como nos leitores. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: var(--color-dark);
+  --ink: var(--color-light);
+  --ink-soft: var(--color-surface);
 }
 
 @theme inline {
-  --color-base: var(--bg-primary);
-  --color-surface: var(--bg-secondary);
-  --color-elevated: var(--bg-tertiary);
-  --color-hover: var(--bg-hover);
-  --color-active: var(--bg-active);
-  --color-line: var(--border);
-  --color-line-strong: var(--border-strong);
-  --color-fg: var(--text-normal);
-  --color-muted: var(--text-muted);
-  --color-faint: var(--text-faint);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-fg: var(--accent-fg);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
+  /* Fundo da página e texto principal; juntos e trocados, formam o preenchimento invertido. */
   --color-paper: var(--paper);
-  --font-sans:
-    'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Ubuntu',
-    'Cantarell', 'Noto Sans', sans-serif;
+  --color-ink: var(--ink);
+  /* Texto secundário. */
+  --color-soft: var(--ink-soft);
+  /* Preenchimento intermediário (seletores e linha escolhida), sempre com texto claro. */
+  --color-fill: var(--color-gray);
+  --color-fill-ink: var(--color-light);
+  /* Divisórias finas, textos de exemplo e controles desativados. */
+  --color-mist: var(--color-surface);
+  --font-sans: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif;
   --font-mono: 'Cascadia Mono', 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace;
 }
 
@@ -88,10 +74,10 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg-primary);
-  color: var(--text-normal);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -104,33 +90,25 @@ select {
   user-select: text;
 }
 
-/* Foco sempre visível para navegação por teclado. */
+/* Foco sempre visível para navegação por teclado; o vão separa o contorno dos botões preenchidos. */
 :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-  border-radius: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: var(--ink);
+  color: var(--paper);
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--bg-active);
-  border-radius: 8px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
+::placeholder {
+  color: var(--color-surface);
+  opacity: 1;
 }
 
-input[type='range'] {
-  accent-color: var(--accent);
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-soft) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,31 +122,55 @@ input[type='range'] {
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 h-7 text-[13px] font-medium
-      text-fg bg-elevated hover:bg-hover active:bg-active disabled:opacity-50 disabled:pointer-events-none
-      transition-colors;
+    @apply inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded border-2 border-ink bg-paper px-3
+      text-[14px] whitespace-nowrap text-ink hover:bg-fill hover:text-fill-ink active:bg-ink active:text-paper
+      disabled:pointer-events-none disabled:border-mist disabled:text-mist;
   }
   .btn-primary {
-    @apply bg-accent text-accent-fg hover:bg-accent-hover active:bg-accent;
+    @apply bg-ink text-paper disabled:bg-mist disabled:text-paper;
   }
   .btn-ghost {
-    @apply bg-transparent text-muted hover:text-fg hover:bg-hover;
-  }
-  .btn-danger {
-    @apply bg-transparent text-danger hover:bg-danger-soft;
+    @apply border-transparent bg-transparent disabled:border-transparent;
   }
   .icon-btn {
-    @apply inline-flex items-center justify-center size-7 rounded-md text-muted hover:text-fg hover:bg-hover
-      active:bg-active disabled:opacity-40 disabled:pointer-events-none transition-colors;
+    @apply inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-2 border-ink bg-paper text-ink
+      hover:bg-fill hover:text-fill-ink active:bg-ink active:text-paper disabled:pointer-events-none
+      disabled:border-mist disabled:text-mist;
+  }
+  /* Sem moldura, herda a cor de onde está (por exemplo, da linha escolhida). */
+  .icon-btn-bare {
+    @apply size-8 border-transparent bg-transparent text-inherit hover:bg-ink hover:text-paper disabled:border-transparent;
   }
   .field-label {
-    @apply text-[12px] text-muted;
+    @apply text-[14px] text-soft;
+  }
+  .hint {
+    @apply text-[12px] text-soft;
   }
   .input {
-    @apply h-7 w-full rounded-md bg-elevated px-2 text-[13px] text-fg border border-transparent
-      hover:border-line-strong focus:border-accent outline-none;
+    @apply h-9 w-full min-w-0 rounded border-2 border-ink bg-paper px-3 text-[14px] text-ink;
+  }
+  .link {
+    @apply cursor-pointer underline underline-offset-2 hover:decoration-2;
+  }
+  .title {
+    @apply text-[18px];
   }
   .section-title {
-    @apply text-[11px] font-semibold uppercase tracking-wider text-faint;
+    @apply text-[16px];
+  }
+  /* Avisos e erros: a borda grossa substitui a cor. */
+  .notice {
+    @apply rounded border-2 border-ink px-3 py-2;
+  }
+}
+
+/* Giro em passos, como uma tela com poucos quadros por segundo. */
+.spin {
+  animation: spin 1.2s steps(8) infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }

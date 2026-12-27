@@ -15,12 +15,6 @@ const props = withDefaults(
 const icon = computed(
   () => ({ empty: Inbox, loading: LoaderCircle, error: CircleAlert, success: CircleCheck })[props.kind],
 )
-const tone = computed(
-  () =>
-    ({ empty: 'text-faint', loading: 'text-accent', error: 'text-danger', success: 'text-success' })[
-      props.kind
-    ],
-)
 </script>
 
 <template>
@@ -30,9 +24,9 @@ const tone = computed(
     :role="kind === 'error' ? 'alert' : 'status'"
     :aria-busy="kind === 'loading'"
   >
-    <component :is="icon" :class="[tone, kind === 'loading' && 'animate-spin']" :size="compact ? 20 : 28" aria-hidden="true" />
-    <p class="text-fg font-medium">{{ title }}</p>
-    <p v-if="hint" class="text-muted max-w-sm">{{ hint }}</p>
+    <component :is="icon" :class="kind === 'loading' && 'spin'" :size="compact ? 24 : 40" aria-hidden="true" />
+    <p class="text-[16px]">{{ title }}</p>
+    <p v-if="hint" class="max-w-sm text-soft">{{ hint }}</p>
     <div v-if="$slots.default" class="mt-2"><slot /></div>
   </div>
 </template>

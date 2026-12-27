@@ -558,3 +558,20 @@ aplicativo desktop é removido (continua no histórico do git, até o commit `e5
 ### Verificação
 - `test-backend`: 211 testes, `cargo fmt` e Clippy. Frontend: ESLint, tipos, 81 testes e build. `e2e`: 12 passando.
 - Cópia dos dados do volume antigo para um novo: preferências, presets e histórico idênticos.
+
+## 2026-12-27 — Etapa 12 (identidade de papel digital, issue #2)
+
+- **D-V1 — Quatro tons.** A identidade inspirada no Obsidian sai. A interface usa só `#000000`, `#555555`, `#AAAAAA` e
+  `#FFFFFF`; estados se distinguem por ícone, texto e borda. O mapa dos componentes está em `docs/identidade-visual.md`.
+- **D-V2 — Tema claro como padrão.** O `settings.json` passa à versão 4. Um tema escuro gravado antes vira claro, porque
+  era o padrão da época e não dá para saber se foi escolhido; quem o prefere escolhe de novo.
+- **D-V3 — Efeito de tela e-ink.** Uma camada com `mix-blend-mode: difference` inverte as cores ao trocar de tela ou de
+  página. No máximo uma piscada a cada 600 ms, por causa de pessoas fotossensíveis. A opção é `refreshEffect`.
+- **D-V4 — Presets.** Escolher um preset o aplica, sem o botão **Aplicar**. O seletor mostra "Nenhum" quando as opções
+  atuais não são iguais às de um preset.
+- **D-V5 — Prévia em cinza.** A página original aparece sem cor na interface; a conversão não muda.
+
+### Verificação
+- Servidor: `cargo fmt`, Clippy e 36 testes. Frontend: ESLint, tipos, 90 testes e build.
+- `e2e`: 6 passando no Chrome, contra o servidor de desenvolvimento.
+- **Não verificado:** Firefox e o `e2e` nos contêineres (o Docker estava parado).

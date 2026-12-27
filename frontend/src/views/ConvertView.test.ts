@@ -12,10 +12,10 @@ describe('ConvertView', () => {
 
   const convertButton = (w: ReturnType<typeof mountApp>) => w.findAll('button').find((b) => b.text() === 'Converter tudo')!
 
-  it('starts with the import area and nothing to convert', async () => {
+  it('starts with only the import area', async () => {
     const w = mountApp(ConvertView, { dragging: false })
-    expect(convertButton(w).attributes('disabled')).toBeDefined()
-    await w.findAll('button').find((b) => b.text().includes('Selecionar arquivos'))!.trigger('click')
+    expect(convertButton(w)).toBeUndefined()
+    await w.findAll('button').find((b) => b.text().includes('Anexar os arquivos aqui'))!.trigger('click')
     expect(w.emitted('pick')).toHaveLength(1)
   })
 

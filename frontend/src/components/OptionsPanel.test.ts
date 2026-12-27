@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const planWarnings = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => [{ code: 'ocr', message: 'Usará OCR' }])
 vi.mock('../services/apiClient', () => ({ api: { planWarnings: (...a: unknown[]) => planWarnings(...a) } }))
 
+import { nextTick } from 'vue'
 import OptionsPanel from './OptionsPanel.vue'
 import { useQueueStore } from '../stores/queue'
 import { useSettingsStore } from '../stores/settings'
@@ -56,5 +57,21 @@ describe('OptionsPanel', () => {
     const { w } = setup()
     await vi.waitFor(() => expect(w.get('[role=note]').text()).toContain('Usará OCR'))
     expect(planWarnings).toHaveBeenCalledWith('pdf', true, expect.objectContaining({ target: 'xtch' }))
+  })
+
+  it('applies the chosen preset and shows "Nenhum" after another change', async () => {
+    const { settings, w } = setup()
+    const options = JSON.parse(JSON.stringify(settings.settings.options))
+    options.image.contrast = 40
+    settings.presets = [{ id: 'p1', name: 'Suave', profileId: profile.id, options }]
+    await nextTick()
+    const select = w.findAll('select').at(-1)!
+    expect(select.element.value).toBe('')
+    await select.setValue('p1')
+    expect(settings.settings.options.image.contrast).toBe(40)
+    expect(select.element.value).toBe('p1')
+    settings.settings.options.image.contrast = 10
+    await nextTick()
+    expect(select.element.value).toBe('')
   })
 })

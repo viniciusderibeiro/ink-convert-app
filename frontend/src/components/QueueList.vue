@@ -14,7 +14,7 @@ const virtualizer = useVirtualizer(
   computed(() => ({
     count: queue.items.length,
     getScrollElement: () => scroller.value,
-    estimateSize: () => 54,
+    estimateSize: () => 72,
     overscan: 8,
   })),
 )
@@ -36,7 +36,7 @@ function onKey(e: KeyboardEvent) {
 <template>
   <div
     ref="scroller"
-    class="h-full overflow-auto px-2"
+    class="h-full overflow-auto p-1"
     role="listbox"
     tabindex="0"
     :aria-label="t('queue.title')"
@@ -48,7 +48,7 @@ function onKey(e: KeyboardEvent) {
         v-for="row in rows"
         :id="queue.items[row.index]?.id"
         :key="queue.items[row.index]?.id ?? row.index"
-        class="absolute left-0 top-0 w-full py-[1px]"
+        class="absolute left-0 top-0 w-full px-0.5 py-1"
         :style="{ transform: `translateY(${row.start}px)` }"
       >
         <QueueRow

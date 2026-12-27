@@ -108,3 +108,9 @@ Legenda: `[ ]` Backlog · `[~]` Em andamento · `[x]` Concluído
 ## Etapa 11 — InkConvert
 - [x] C82 Novo nome no aplicativo, crates, imagens, contêineres e variáveis de ambiente
 - [x] C83 Arquivos e pastas nomeados pela responsabilidade
+
+## Etapa 12 — Identidade de papel digital (issue #2)
+- [x] C84 Paleta monocromática, fonte Lexend e ícone novo
+- [x] C85 Componentes da interface na nova identidade
+- [x] C86 Página digitada, zoom e divisória ajustável na pré-visualização
+- [x] C87 Efeito de tela e-ink, com opção para desligar

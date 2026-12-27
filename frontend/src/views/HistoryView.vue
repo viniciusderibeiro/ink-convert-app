@@ -2,7 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useVirtualizer } from '@tanstack/vue-virtual'
-import { Trash2 } from '@lucide/vue'
+import { CircleAlert, CircleCheck, CircleSlash, Trash2 } from '@lucide/vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
+import ViewHeader from '../components/ViewHeader.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useHistoryStore } from '../stores/history'
 import { formatBytes } from '../utils/formatBytes'
@@ -21,69 +23,56 @@ const virtualizer = useVirtualizer(
   computed(() => ({
     count: history.filtered.length,
     getScrollElement: () => scroller.value,
-    estimateSize: () => 76,
+    estimateSize: () => 88,
     overscan: 6,
   })),
 )
 
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-const statusClass: Record<string, string> = {
-  success: 'text-success',
-  error: 'text-danger',
-  cancelled: 'text-faint',
-}
-
-async function clear() {
-  await history.clear()
-  confirming.value = false
-}
+const statusIcon = { success: CircleCheck, error: CircleAlert, cancelled: CircleSlash }
 </script>
 
 <template>
   <main class="flex min-w-0 flex-1 flex-col">
-    <header class="flex h-10 shrink-0 items-center gap-2 border-b border-line px-4">
-      <h1 class="section-title flex-1">{{ t('history.title') }}</h1>
-      <input v-model="history.filter" class="input w-56" :placeholder="t('history.search')" :aria-label="t('history.search')" />
-      <template v-if="confirming">
-        <span class="text-[12px] text-muted">{{ t('history.clearConfirm') }}</span>
-        <button type="button" class="btn btn-danger" @click="clear">{{ t('common.confirm') }}</button>
-        <button type="button" class="btn btn-ghost" @click="confirming = false">{{ t('common.cancel') }}</button>
-      </template>
-      <button v-else type="button" class="btn btn-ghost" :disabled="!history.entries.length" @click="confirming = true">
-        <Trash2 :size="14" /> {{ t('history.clear') }}
+    <ViewHeader :title="t('history.title')">
+      <input v-model="history.filter" class="input max-w-56" :placeholder="t('history.search')" :aria-label="t('history.search')" />
+      <button type="button" class="btn btn-ghost" :disabled="!history.entries.length" @click="confirming = true">
+        {{ t('history.clear') }} <Trash2 :size="18" aria-hidden="true" />
       </button>
-    </header>
+    </ViewHeader>
+    <ConfirmDialog v-model:open="confirming" :title="t('history.clear')" :message="t('history.clearConfirm')" @confirm="history.clear()" />
     <StateMessage v-if="history.loading && !history.entries.length" kind="loading" :title="t('common.loading')" />
     <StateMessage v-else-if="history.error" kind="error" :title="t('history.loadError')" :hint="history.error" />
     <StateMessage v-else-if="!history.filtered.length" :title="t('history.empty')" :hint="t('history.emptyHint')" />
-    <div v-else ref="scroller" class="min-h-0 flex-1 overflow-auto px-4 py-2">
+    <div v-else ref="scroller" class="min-h-0 flex-1 overflow-auto px-4 py-3">
       <ul class="relative w-full" :style="{ height: `${virtualizer.getTotalSize()}px` }">
         <li
           v-for="row in virtualizer.getVirtualItems()"
           :key="history.filtered[row.index]?.id ?? row.index"
-          class="absolute left-0 top-0 w-full py-0.5"
+          class="absolute left-0 top-0 w-full pb-2"
           :style="{ transform: `translateY(${row.start}px)` }"
         >
-          <article v-if="history.filtered[row.index]" class="flex h-[72px] flex-col justify-center gap-0.5 rounded-md px-3 hover:bg-hover">
+          <article v-if="history.filtered[row.index]" class="flex h-20 flex-col justify-center gap-0.5 rounded border border-mist px-3 hover:border-ink">
             <template v-for="e in [history.filtered[row.index]!]" :key="e.id">
               <div class="flex items-center gap-2">
-                <span class="truncate font-medium text-fg" :title="e.sources.map((s) => s.name).join('\n')">
+                <span class="truncate font-semibold" :title="e.sources.map((s) => s.name).join('\n')">
                   {{ e.sources.map((s) => s.name).join(', ') }}
                 </span>
-                <span class="shrink-0 text-faint">→ {{ e.target.toUpperCase() }}</span>
+                <span class="shrink-0 text-soft">→ {{ e.target.toUpperCase() }}</span>
                 <span class="flex-1" />
-                <span class="shrink-0 text-[12px]" :class="statusClass[e.status]">{{ t(`history.status.${e.status}`) }}</span>
-                <span class="shrink-0 text-[12px] tabular-nums text-faint">{{ dateFmt.format(new Date(e.date)) }}</span>
+                <component :is="statusIcon[e.status]" :size="16" class="shrink-0" aria-hidden="true" />
+                <span class="shrink-0 text-[12px]">{{ t(`history.status.${e.status}`) }}</span>
+                <span class="hint shrink-0 tabular-nums">{{ dateFmt.format(new Date(e.date)) }}</span>
               </div>
-              <div class="truncate text-[12px] text-muted">
+              <div class="truncate text-[12px]">
                 <template v-if="e.outputs.length">
-                  <span v-if="!e.available" class="text-faint">
+                  <span v-if="!e.available" class="text-soft">
                     {{ e.outputs.length === 1 ? e.outputs[0]!.name : t('outputs.files', e.outputs.length) }} ({{ t('history.expired') }})
                   </span>
                   <button
                     v-else-if="e.outputs.length === 1"
                     type="button"
-                    class="cursor-pointer text-accent hover:underline"
+                    class="link"
                     :title="e.outputs[0]!.name"
                     :aria-label="t('outputs.download', { name: e.outputs[0]!.name })"
                     @click="downloadFile(e.id, e.outputs[0]!.name)"
@@ -91,7 +80,7 @@ async function clear() {
                   <button
                     v-else
                     type="button"
-                    class="cursor-pointer text-accent hover:underline"
+                    class="link"
                     :title="t('outputs.downloadZip')"
                     @click="downloadArchive([e.id])"
                   >{{ t('outputs.files', e.outputs.length) }}</button>
@@ -101,7 +90,7 @@ async function clear() {
                 </template>
                 <template v-else-if="e.error">{{ errorMessage(e.error.code) }} {{ e.error.message }}</template>
               </div>
-              <div v-if="e.outputs[0]" class="truncate font-mono text-[11px] text-faint" :title="e.outputs.map((o) => `${o.name}  ${o.sha256}`).join('\n')">
+              <div v-if="e.outputs[0]" class="truncate font-mono text-[11px] text-soft" :title="e.outputs.map((o) => `${o.name}  ${o.sha256}`).join('\n')">
                 {{ t('history.hash') }} {{ e.outputs[0].sha256 }}
               </div>
             </template>

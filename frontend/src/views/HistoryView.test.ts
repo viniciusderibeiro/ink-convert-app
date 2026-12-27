@@ -7,12 +7,13 @@ const download = vi.hoisted(() => ({ downloadFile: vi.fn(), downloadArchive: vi.
 vi.mock('../composables/useDownload', () => ({ useDownload: () => download }))
 
 import HistoryView from './HistoryView.vue'
-import { fakeLayout, freshPinia, historyEntry, mountApp } from '../test/helpers'
+import { fakeDialog, fakeLayout, freshPinia, historyEntry, mountApp } from '../test/helpers'
 
 describe('HistoryView', () => {
   beforeEach(() => {
     freshPinia()
     fakeLayout()
+    fakeDialog()
   })
 
   it('downloads a past conversion, or a ZIP when there are many files', async () => {
@@ -38,6 +39,7 @@ describe('HistoryView', () => {
     const w = mountApp(HistoryView)
     await vi.waitFor(() => expect(w.findAll('article')).toHaveLength(1))
     await w.findAll('button').find((b) => b.text() === 'Limpar histórico')!.trigger('click')
+    expect(w.get('dialog').attributes('open')).toBeDefined()
     expect(clearHistory).not.toHaveBeenCalled()
     await w.findAll('button').find((b) => b.text() === 'Confirmar')!.trigger('click')
     await vi.waitFor(() => expect(w.text()).toContain('Nenhuma conversão registrada'))

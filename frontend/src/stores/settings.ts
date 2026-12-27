@@ -45,8 +45,9 @@ export function defaultOptions(): ConvertOptions {
 
 export function defaultSettings(): Settings {
   return {
-    schemaVersion: 2,
-    theme: 'dark',
+    schemaVersion: 4,
+    theme: 'light',
+    refreshEffect: true,
     historyLimit: 200,
     profileId: 'xteink-x4-classic',
     options: defaultOptions(),
@@ -150,6 +151,11 @@ export const useSettingsStore = defineStore('settings', () => {
     scheduleSave(0)
   }
 
+  function setRefreshEffect(on: boolean) {
+    settings.value.refreshEffect = on
+    scheduleSave(0)
+  }
+
   function setTarget(format: Format) {
     settings.value.options.target = format
   }
@@ -207,6 +213,7 @@ export const useSettingsStore = defineStore('settings', () => {
     save,
     scheduleSave,
     setTheme,
+    setRefreshEffect,
     setTarget,
     setProfile,
     savePreset,

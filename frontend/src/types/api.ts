@@ -81,6 +81,8 @@ export interface Limits {
 export interface Settings {
   schemaVersion: number
   theme: Theme
+  /** Piscada de tela e-ink ao trocar de tela ou de página. */
+  refreshEffect: boolean
   historyLimit: number
   profileId: string
   options: ConvertOptions

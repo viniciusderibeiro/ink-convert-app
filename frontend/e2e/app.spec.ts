@@ -11,7 +11,7 @@ async function add(page: Page, ...files: ReturnType<typeof txt>[]) {
 }
 
 async function chooseTarget(page: Page, format: string) {
-  await page.getByRole('radio', { name: format, exact: true }).click()
+  await page.getByLabel('Formato de saída').selectOption({ label: format })
 }
 
 test.beforeEach(async ({ page }) => {
@@ -19,13 +19,13 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => { throw e })
   page.on('console', (m) => { if (/Content.Security.Policy/i.test(m.text())) throw new Error(m.text()) })
   await page.goto('/')
-  await expect(page.getByText('Solte arquivos aqui')).toBeVisible()
+  await expect(page.getByText('Anexar os arquivos aqui')).toBeVisible()
 })
 
 test('envia, pré-visualiza, converte e baixa', async ({ page }) => {
   await add(page, txt('Ação & café.txt'))
   await expect(page.getByText('Pronto', { exact: true })).toBeVisible()
-  await expect(page.getByAltText('Simulação e-ink')).toBeVisible()
+  await expect(page.getByAltText('Prévia no dispositivo')).toBeVisible()
   await chooseTarget(page, 'XTCH')
   await convertButton(page).click()
   const [download] = await Promise.all([
@@ -71,12 +71,12 @@ test('aceita arquivos arrastados e recusa conteúdo que não corresponde à exte
 test('mantém as preferências depois de recarregar', async ({ page }) => {
   await page.keyboard.press('Alt+3')
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Claro' }).click()
+  await page.getByRole('radio', { name: 'Escuro' }).click()
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByText('Configurações salvas')).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
 test('abre a paleta de comandos com Ctrl+P', async ({ page }) => {

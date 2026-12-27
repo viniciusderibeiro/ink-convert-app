@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppSidebar from './components/AppSidebar.vue'
 import CommandPalette, { type PaletteCommand } from './components/CommandPalette.vue'
+import EinkRefresh from './components/EinkRefresh.vue'
 import StateMessage from './components/StateMessage.vue'
+import ToastMessage from './components/ToastMessage.vue'
 import ConvertView from './views/ConvertView.vue'
 import HistoryView from './views/HistoryView.vue'
 import SettingsView from './views/SettingsView.vue'
@@ -45,8 +47,8 @@ const commands = computed<PaletteCommand[]>(() => [
   { id: 'go-convert', label: t('palette.commands.goConvert'), shortcut: 'Alt+1', run: () => ui.go('convert') },
   { id: 'go-history', label: t('palette.commands.goHistory'), shortcut: 'Alt+2', run: () => ui.go('history') },
   { id: 'go-settings', label: t('palette.commands.goSettings'), shortcut: 'Alt+3', run: () => ui.go('settings') },
-  { id: 'theme-dark', label: t('palette.commands.themeDark'), run: () => settings.setTheme('dark') },
   { id: 'theme-light', label: t('palette.commands.themeLight'), run: () => settings.setTheme('light') },
+  { id: 'theme-dark', label: t('palette.commands.themeDark'), run: () => settings.setTheme('dark') },
   { id: 'theme-system', label: t('palette.commands.themeSystem'), run: () => settings.setTheme('system') },
   ...settings.allowedFormats.map((f: Format) => ({
     id: `target-${f}`,
@@ -111,7 +113,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex h-full">
+  <div class="relative isolate flex h-full bg-paper">
     <input ref="picker" type="file" multiple class="hidden" :accept="accept" :aria-label="t('import.choose')" @change="onPicked" />
     <AppSidebar />
     <StateMessage v-if="!settings.loaded" class="flex-1" kind="loading" :title="t('common.loading')" />
@@ -124,15 +126,7 @@ onBeforeUnmount(() => {
       <SettingsView v-else />
     </template>
     <CommandPalette v-model:open="ui.paletteOpen" :commands="commands" />
-    <div
-      v-if="ui.toast"
-      class="fixed bottom-4 right-4 z-40 rounded-md border border-line-strong bg-surface px-3 py-2"
-      :class="{ 'text-success': ui.toast.kind === 'success', 'text-danger': ui.toast.kind === 'error' }"
-      :style="{ boxShadow: 'var(--shadow)' }"
-      role="status"
-      aria-live="polite"
-    >
-      {{ ui.toast.text }}
-    </div>
+    <ToastMessage v-if="ui.toast" :kind="ui.toast.kind" :text="ui.toast.text" />
+    <EinkRefresh :trigger="ui.view" />
   </div>
 </template>

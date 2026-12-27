@@ -23,7 +23,7 @@ pub const PRESETS_FILE: &str = "presets.json";
 pub const PROFILES_FILE: &str = "profiles.json";
 pub const HISTORY_FILE: &str = "history.json";
 
-pub const SCHEMA_VERSION: u32 = 3;
+pub const SCHEMA_VERSION: u32 = 4;
 pub const HISTORY_MIN: u32 = 50;
 pub const HISTORY_MAX: u32 = 2_000;
 pub const HISTORY_DEFAULT: u32 = 200;
@@ -31,8 +31,8 @@ pub const HISTORY_DEFAULT: u32 = 200;
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Theme {
-    #[default]
     Dark,
+    #[default]
     Light,
     System,
 }
@@ -42,6 +42,8 @@ pub enum Theme {
 pub struct Settings {
     pub schema_version: u32,
     pub theme: Theme,
+    /// Piscada de tela e-ink ao trocar de tela ou de página.
+    pub refresh_effect: bool,
     pub history_limit: u32,
     pub profile_id: String,
     pub options: ConvertOptions,
@@ -53,7 +55,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             schema_version: SCHEMA_VERSION,
-            theme: Theme::Dark,
+            theme: Theme::Light,
+            refresh_effect: true,
             history_limit: HISTORY_DEFAULT,
             profile_id: "xteink-x4-classic".into(),
             options: ConvertOptions::default(),
@@ -124,6 +127,15 @@ pub fn migrate_settings(mut raw: serde_json::Value) -> serde_json::Value {
         }
         if let Some(obj) = raw.as_object_mut() {
             obj.insert("schemaVersion".into(), 3.into());
+        }
+    }
+    if version < 4 {
+        // v4: a identidade de papel tem o tema claro como padrão. O escuro gravado era o padrão anterior.
+        if let Some(obj) = raw.as_object_mut() {
+            if obj.get("theme") == Some(&"dark".into()) {
+                obj.remove("theme");
+            }
+            obj.insert("schemaVersion".into(), 4.into());
         }
     }
     raw

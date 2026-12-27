@@ -6,10 +6,12 @@
 
 Com o aplicativo [em execução](instalacao.md), abra http://localhost:8480.
 
-1. **Adicione os arquivos.** Arraste para a página ou use **Selecionar arquivos** (`Ctrl+O`).
+1. **Adicione os arquivos.** Arraste para a página ou clique na área tracejada (`Ctrl+O`). Com a fila aberta, use
+   **Adicionar arquivos**.
 2. **Escolha o aparelho e o formato de saída** no painel à direita. Só aparecem as opções que valem
    para a conversão escolhida.
-3. **Confira a pré-visualização**, que mostra a página original ao lado da simulação e-ink.
+3. **Confira a pré-visualização**, que mostra a página original ao lado da prévia no dispositivo. Digite um número para
+   ir a uma página, amplie com **+** e arraste a divisória para mudar a altura da fila.
 4. **Clique em Converter tudo** (`Ctrl+Enter`).
 5. **Baixe o resultado.** Clique no nome do arquivo convertido ou em **Baixar tudo**. Vários arquivos vêm
    juntos em um ZIP.
@@ -88,13 +90,14 @@ realçados de novo, porque já estão prontos para a tela.
 - **PDF com senha:** digite a senha nos detalhes do item. Ela não é armazenada.
 - **PDF escaneado para TXT ou EPUB:** o texto é reconhecido por OCR, em português e inglês, e pode
   conter erros.
-- **Combinações frequentes:** salve as opções atuais como **preset** e aplique-as depois.
+- **Combinações frequentes:** salve as opções atuais como **preset**. Escolher um preset já o aplica.
 
 ## Configurações úteis
 
 | Opção | Efeito |
 | --- | --- |
-| Tema | Escuro, claro ou o do sistema |
+| Tema | Claro, escuro ou o do sistema |
+| Efeito de tela e-ink | Inverte as cores por um instante ao trocar de tela ou de página |
 | Limites de segurança | Tamanho, páginas e tempo máximos por arquivo |
 | Itens guardados | Tamanho do histórico |
 | Limpar histórico (na tela Histórico) | Apaga os registros e também os arquivos convertidos |
