@@ -6,10 +6,10 @@
 use std::io::Write;
 use std::path::Path;
 
+use crate::document::{Block, FlowDocument, Metadata};
 use crate::error::{CoreError, Result};
-use crate::format::looks_like_text;
+use crate::file_format::looks_like_text;
 use crate::limits::Limits;
-use crate::model::{Block, FlowDocument, Metadata};
 use crate::pipeline::Warning;
 
 /// Decodifica bytes de texto, devolvendo o texto e um aviso quando a codificação foi presumida.

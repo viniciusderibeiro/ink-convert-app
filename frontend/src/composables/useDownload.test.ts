@@ -6,7 +6,7 @@ const api = vi.hoisted(() => ({
   createArchive: vi.fn(),
   checkDownload: vi.fn(),
 }))
-vi.mock('../lib/api', () => ({ api }))
+vi.mock('../services/apiClient', () => ({ api }))
 
 import { useDownload } from './useDownload'
 import { useUiStore } from '../stores/ui'

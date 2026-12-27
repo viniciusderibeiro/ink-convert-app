@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const listHistory = vi.fn()
 const clearHistory = vi.fn()
-vi.mock('../lib/api', () => ({ api: { listHistory: () => listHistory(), clearHistory: () => clearHistory() } }))
+vi.mock('../services/apiClient', () => ({ api: { listHistory: () => listHistory(), clearHistory: () => clearHistory() } }))
 
 import { useHistoryStore } from './history'
 import { freshPinia, historyEntry } from '../test/helpers'

@@ -1,9 +1,9 @@
 //! PDF: leitura/renderização com PDFium e escrita própria em streaming.
 
-mod chapters;
-mod flow;
+mod chapter_detection;
 pub mod reader;
-mod scan;
+mod scanned_page;
+mod text_extraction;
 pub mod writer;
 
 pub use reader::{PDFIUM_ENV, PdfSource, is_available, pdfium};

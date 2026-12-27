@@ -366,6 +366,70 @@ pub fn process(
     screens
 }
 
+/// Primeiro pixel de origem e peso de cada um, por pixel de destino.
+fn lanczos3_weights(from: u32, to: u32) -> Vec<(usize, Vec<f32>)> {
+    const SUPPORT: f32 = 3.0;
+    let sinc = |t: f32| {
+        let a = t * std::f32::consts::PI;
+        if t == 0.0 { 1.0 } else { a.sin() / a }
+    };
+    let kernel = |x: f32| {
+        if x.abs() < SUPPORT {
+            sinc(x) * sinc(x / SUPPORT)
+        } else {
+            0.0
+        }
+    };
+    let ratio = from as f32 / to as f32;
+    let scale = ratio.max(1.0);
+    (0..to)
+        .map(|i| {
+            let center = (i as f32 + 0.5) * ratio;
+            let start = ((center - SUPPORT * scale).floor() as i64).clamp(0, i64::from(from) - 1);
+            let end = ((center + SUPPORT * scale).ceil() as i64).clamp(start + 1, i64::from(from));
+            let mut weights: Vec<f32> = (start..end)
+                .map(|j| kernel((j as f32 - (center - 0.5)) / scale))
+                .collect();
+            let sum: f32 = weights.iter().sum();
+            weights.iter_mut().for_each(|w| *w /= sum);
+            (start as usize, weights)
+        })
+        .collect()
+}
+
+/// Mesmo resultado de `imageops::resize` com `Lanczos3`, pixel a pixel, para um só canal. A função do
+/// crate `image` calcula quatro canais por pixel e tomava quase todo o tempo de uma conversão.
+pub fn resize_lanczos3(img: &GrayImage, width: u32, height: u32) -> GrayImage {
+    let (w, h) = img.dimensions();
+    if w == 0 || h == 0 || width == 0 || height == 0 {
+        return GrayImage::new(width, height);
+    }
+    if (w, h) == (width, height) {
+        return img.clone();
+    }
+    let src: &[u8] = img;
+    let columns = lanczos3_weights(w, width);
+    let mut out = Vec::with_capacity(width as usize * height as usize);
+    let mut line = vec![0f32; w as usize];
+    for (top, weights) in lanczos3_weights(h, height) {
+        // Vertical: soma linhas inteiras, o que o compilador vetoriza.
+        line.fill(0.0);
+        for (row, weight) in src.chunks_exact(w as usize).skip(top).zip(&weights) {
+            for (sum, &v) in line.iter_mut().zip(row) {
+                *sum += f32::from(v) * weight;
+            }
+        }
+        for (left, weights) in &columns {
+            let sum = line[*left..]
+                .iter()
+                .zip(weights)
+                .fold(0.0, |sum, (v, weight)| sum + v * weight);
+            out.push(sum.clamp(0.0, 255.0).round() as u8);
+        }
+    }
+    GrayImage::from_raw(width, height, out).unwrap_or_else(|| GrayImage::new(width, height))
+}
+
 /// Redimensiona mantendo a proporção e centraliza em uma tela branca do tamanho exato.
 pub fn fit_contain(img: &GrayImage, width: u32, height: u32) -> GrayImage {
     let (w, h) = (img.width().max(1), img.height().max(1));
@@ -377,13 +441,10 @@ pub fn fit_contain(img: &GrayImage, width: u32, height: u32) -> GrayImage {
     let nh = ((f64::from(h) * scale).round() as u32).clamp(1, height);
     let resized = if (nw, nh) == (w, h) {
         img.clone()
+    } else if scale < 1.0 {
+        resize_lanczos3(img, nw, nh)
     } else {
-        let filter = if scale < 1.0 {
-            FilterType::Lanczos3
-        } else {
-            FilterType::CatmullRom
-        };
-        imageops::resize(img, nw, nh, filter)
+        imageops::resize(img, nw, nh, FilterType::CatmullRom)
     };
     if (nw, nh) == (width, height) {
         return resized;

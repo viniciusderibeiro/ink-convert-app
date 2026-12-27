@@ -4,19 +4,22 @@
 #   docker compose -f compose.yaml -f compose.test.yaml run --rm --build test-frontend
 #   docker compose -f compose.yaml -f compose.test.yaml run --rm --build e2e
 #   docker compose -f compose.yaml -f compose.test.yaml run --rm --build audit
-name: ereader-convert-test
+name: inkconvert-test
 
 services:
-  api:
+  # Sem nome fixo, para rodar junto com o aplicativo.
+  backend:
+    container_name: !reset null
     environment:
-      ERC_ALLOWED_HOSTS: ereader
+      INKCONVERT_ALLOWED_HOSTS: inkconvert
 
-  web:
+  frontend:
+    container_name: !reset null
     ports: !reset []
-    # Os navegadores promovem o nome `web` a HTTPS; o e2e usa este outro.
+    # Nome pelo qual os navegadores do e2e acessam o aplicativo.
     networks:
       internal:
-        aliases: [ereader]
+        aliases: [inkconvert]
 
   test-backend:
     platform: linux/amd64
@@ -55,9 +58,9 @@ services:
     init: true
     ipc: host
     environment:
-      BASE_URL: http://ereader:8080
+      BASE_URL: http://inkconvert:8080
     depends_on:
-      web:
+      frontend:
         condition: service_healthy
     networks: [internal]
 

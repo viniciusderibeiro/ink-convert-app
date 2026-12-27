@@ -2,14 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Save, TriangleAlert } from '@lucide/vue'
-import Segmented from './fields/Segmented.vue'
+import SegmentedField from './fields/SegmentedField.vue'
 import RangeField from './fields/RangeField.vue'
 import ToggleField from './fields/ToggleField.vue'
 import { useSettingsStore } from '../stores/settings'
 import { useQueueStore } from '../stores/queue'
-import { api } from '../lib/api'
-import { plain } from '../lib/format'
-import { PAGED_FORMATS, type Depth, type DitherAlgorithm, type FontFamily, type Format, type Orientation, type PdfLayout, type Split, type TextAlign, type Warning } from '../lib/types'
+import { api } from '../services/apiClient'
+import { plain } from '../utils/json'
+import { PAGED_FORMATS, type Depth, type DitherAlgorithm, type FontFamily, type Format, type Orientation, type PdfLayout, type Split, type TextAlign, type Warning } from '../types/api'
 
 const settings = useSettingsStore()
 const queue = useQueueStore()
@@ -122,7 +122,7 @@ function applyPreset() {
             </select>
             <p v-if="!settings.profile.confirmed" class="text-[12px] text-warning">{{ t('options.unconfirmed') }}</p>
           </div>
-          <Segmented v-model="targetModel" :options="formatOptions" :label="t('options.target')" :columns="3" />
+          <SegmentedField v-model="targetModel" :options="formatOptions" :label="t('options.target')" :columns="3" />
           <p class="-mt-1.5 text-[12px] text-faint">{{ t(`formatsHint.${targetModel}`) }}</p>
           <div v-if="settings.presets.length" class="flex flex-col gap-1">
             <label for="opt-preset" class="field-label">{{ t('options.preset') }}</label>
@@ -140,14 +140,14 @@ function applyPreset() {
         <div v-if="targetPaged" class="flex flex-col gap-3">
           <h3 class="section-title">{{ t('options.page') }}</h3>
           <template v-if="show.pdfLayout">
-            <Segmented v-model="opts.pdfLayout" :options="pdfLayoutOptions" :label="t('options.pdfLayout')" />
+            <SegmentedField v-model="opts.pdfLayout" :options="pdfLayoutOptions" :label="t('options.pdfLayout')" />
             <p class="-mt-1.5 text-[12px] text-faint">{{ t(`options.pdfLayoutHints.${opts.pdfLayout}`) }}</p>
           </template>
           <template v-if="show.pageImage">
             <ToggleField v-if="show.enhance" v-model="opts.image.cropMargins" :label="t('options.cropMargins')" />
-            <Segmented v-model="opts.image.split" :options="splitOptions" :label="t('options.split')" />
+            <SegmentedField v-model="opts.image.split" :options="splitOptions" :label="t('options.split')" />
             <p v-if="opts.image.split !== 'none'" class="-mt-1.5 text-[12px] text-faint">{{ t('options.splitHint') }}</p>
-            <Segmented v-else v-model="opts.image.orientation" :options="orientationOptions" :label="t('options.orientation')" />
+            <SegmentedField v-else v-model="opts.image.orientation" :options="orientationOptions" :label="t('options.orientation')" />
           </template>
           <template v-if="show.enhance">
             <ToggleField v-model="opts.image.enhance" :label="t('options.enhance')" />
@@ -155,10 +155,10 @@ function applyPreset() {
             <RangeField v-model="opts.image.sharpen" :label="t('options.sharpen')" :min="0" :max="1" :step="0.05" :digits="2" />
           </template>
           <RangeField v-model="opts.image.contrast" :label="t('options.contrast')" :min="-100" :max="100" :step="5" />
-          <Segmented v-if="show.depth" v-model="opts.depth" :options="depthOptions" :label="t('options.depth')" />
+          <SegmentedField v-if="show.depth" v-model="opts.depth" :options="depthOptions" :label="t('options.depth')" />
           <ToggleField v-model="opts.image.dither" :label="t('options.dither')" />
           <template v-if="opts.image.dither">
-            <Segmented v-model="opts.image.ditherAlgorithm" :options="ditherOptions" :label="t('options.ditherAlgorithm')" />
+            <SegmentedField v-model="opts.image.ditherAlgorithm" :options="ditherOptions" :label="t('options.ditherAlgorithm')" />
             <p class="-mt-1.5 text-[12px] text-faint">{{ t(`options.ditherHints.${opts.image.ditherAlgorithm}`) }}</p>
           </template>
           <RangeField
@@ -179,11 +179,11 @@ function applyPreset() {
         <!-- Texto -->
         <div v-if="show.text" class="flex flex-col gap-3">
           <h3 class="section-title">{{ t('options.text') }}</h3>
-          <Segmented v-model="opts.text.font" :options="fontOptions" :label="t('options.font')" />
+          <SegmentedField v-model="opts.text.font" :options="fontOptions" :label="t('options.font')" />
           <RangeField v-model="opts.text.fontSize" :label="t('options.fontSize')" :min="6" :max="20" :step="0.5" :digits="1" />
           <RangeField v-model="opts.text.marginMm" :label="t('options.margins')" :min="0" :max="15" :step="0.5" :digits="1" />
           <RangeField v-model="opts.text.lineHeight" :label="t('options.lineHeight')" :min="1" :max="2" :step="0.05" :digits="2" />
-          <Segmented v-model="opts.text.align" :options="alignOptions" :label="t('options.align')" />
+          <SegmentedField v-model="opts.text.align" :options="alignOptions" :label="t('options.align')" />
           <p class="-mt-1.5 text-[12px] text-faint">{{ t('options.alignHint') }}</p>
           <ToggleField v-model="opts.text.hyphenate" :label="t('options.hyphenate')" />
         </div>

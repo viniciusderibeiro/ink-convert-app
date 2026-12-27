@@ -16,7 +16,7 @@ O aplicativo não tem login, porque atende só o computador em que roda. Para is
 abertos no navegador:
 
 - a porta é publicada apenas em `127.0.0.1`; outros aparelhos da rede não a alcançam;
-- o servidor só responde a nomes conhecidos (`ERC_ALLOWED_HOSTS`), o que evita *DNS rebinding*;
+- o servidor só responde a nomes conhecidos (`INKCONVERT_ALLOWED_HOSTS`), o que evita *DNS rebinding*;
 - pedidos que alteram algo são recusados se vierem de outra origem, o que evita CSRF;
 - o contêiner que converte não tem acesso à internet.
 
@@ -48,5 +48,5 @@ Tudo fica no volume `data` do Docker:
 | `files/archives` | Pacotes ZIP de download | 1 hora |
 | `tmp` | Temporários do OCR | Ao fim de cada tarefa |
 
-O prazo de 24 horas pode ser alterado em [`ERC_RETENTION_HOURS`](instalacao.md#ajustar). Senhas nunca são gravadas.
+O prazo de 24 horas pode ser alterado em [`INKCONVERT_RETENTION_HOURS`](instalacao.md#ajustar). Senhas nunca são gravadas.
 Arquivos JSON corrompidos são copiados para `.broken` e substituídos pelos padrões. `docker compose down -v` apaga tudo.

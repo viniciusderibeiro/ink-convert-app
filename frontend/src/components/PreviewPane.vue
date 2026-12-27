@@ -3,9 +3,9 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import StateMessage from './StateMessage.vue'
-import { api } from '../lib/api'
-import { plain } from '../lib/format'
-import { toCommandError, type CommandError, type PreviewResult } from '../lib/types'
+import { api } from '../services/apiClient'
+import { plain } from '../utils/json'
+import { toCommandError, type CommandError, type PreviewResult } from '../types/api'
 import { errorMessage } from '../i18n'
 import { useQueueStore } from '../stores/queue'
 import { useSettingsStore } from '../stores/settings'
@@ -21,6 +21,7 @@ const loading = ref(false)
 const error = ref<CommandError | null>(null)
 let requestSeq = 0
 let running = false
+let request: AbortController | undefined
 let pending = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -52,9 +53,10 @@ async function refresh() {
   const key = sourceKey.value
   const wanted = page.value
   running = true
+  request = new AbortController()
   loading.value = true
   try {
-    const r = await api.previewPage({ ...plain(source.value), page: wanted })
+    const r = await api.previewPage({ ...plain(source.value), page: wanted }, request.signal)
     // Outro arquivo foi selecionado durante a geração: este resultado não serve mais.
     if (seq !== requestSeq) return
     result.value = r
@@ -89,7 +91,9 @@ watch([() => item.value?.id, sourceKey], ([id], [previous]) => {
     schedule()
     return
   }
+  // Outro arquivo: o servidor não precisa terminar a prévia do anterior.
   requestSeq++
+  request?.abort()
   page.value = 0
   pageCount.value = 0
   result.value = null
@@ -101,6 +105,7 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
   pending = false
   requestSeq++
+  request?.abort()
 })
 
 function go(delta: number) {

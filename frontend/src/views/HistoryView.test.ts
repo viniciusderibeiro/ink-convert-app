@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const listHistory = vi.fn()
 const clearHistory = vi.fn(async () => {})
-vi.mock('../lib/api', () => ({ api: { listHistory: () => listHistory(), clearHistory: () => clearHistory() } }))
+vi.mock('../services/apiClient', () => ({ api: { listHistory: () => listHistory(), clearHistory: () => clearHistory() } }))
 const download = vi.hoisted(() => ({ downloadFile: vi.fn(), downloadArchive: vi.fn() }))
 vi.mock('../composables/useDownload', () => ({ useDownload: () => download }))
 

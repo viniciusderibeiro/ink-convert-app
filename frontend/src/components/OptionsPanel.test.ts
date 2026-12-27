@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const planWarnings = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => [{ code: 'ocr', message: 'Usará OCR' }])
-vi.mock('../lib/api', () => ({ api: { planWarnings: (...a: unknown[]) => planWarnings(...a) } }))
+vi.mock('../services/apiClient', () => ({ api: { planWarnings: (...a: unknown[]) => planWarnings(...a) } }))
 
 import OptionsPanel from './OptionsPanel.vue'
 import { useQueueStore } from '../stores/queue'

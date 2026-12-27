@@ -225,7 +225,7 @@ impl Tesseract {
         cancel: &CancelToken,
     ) -> Result<String> {
         let langs = self.usable_languages(languages)?;
-        let dir = crate::temp::job_dir()?;
+        let dir = crate::temp_dir::job_dir()?;
         let input = dir.path().join("pagina.png");
         img.save(&input)
             .map_err(|e| CoreError::Ocr(e.to_string()))?;
@@ -233,6 +233,8 @@ impl Tesseract {
         cmd.arg(&input)
             .arg("stdout")
             .args(["-l", &langs, "--psm", "3", "--dpi", "300"]);
+        // As páginas são reconhecidas em paralelo; threads internas só disputariam os núcleos.
+        cmd.env("OMP_THREAD_LIMIT", "1");
         let (ok, out, err) = run(cmd, cancel, Duration::from_secs(300))?;
         if !ok {
             return Err(CoreError::Ocr(

@@ -1,9 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref } from 'vue'
-import { api } from '../lib/api'
-import { formatBytes, formatFromName, naturalCompare, plain, uid, uuid } from '../lib/format'
-import type { CommandError, ConvertOptions, ConvertReport, DeviceProfile, Format, Progress } from '../lib/types'
-import { toCommandError } from '../lib/types'
+import { api } from '../services/apiClient'
+import { formatFromName, naturalCompare } from '../utils/fileNames'
+import { formatBytes } from '../utils/formatBytes'
+import { uid, uuid } from '../utils/ids'
+import { plain } from '../utils/json'
+import type { CommandError, ConvertOptions, ConvertReport, DeviceProfile, Format, Progress } from '../types/api'
+import { toCommandError } from '../types/api'
 import { useSettingsStore } from './settings'
 
 export type ItemStatus =

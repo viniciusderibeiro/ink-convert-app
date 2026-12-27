@@ -4,11 +4,11 @@
 
 use std::path::{Path, PathBuf};
 
-use ereader_core::pipeline::{ConvertReport, ConvertRequest};
-use ereader_core::profile::x4_classic;
-use ereader_core::progress::{CancelToken, NoProgress};
-use ereader_core::{ConvertOptions, Format, Limits};
 use image::{GrayImage, Luma};
+use inkconvert_core::device_profile::x4_classic;
+use inkconvert_core::pipeline::{ConvertReport, ConvertRequest};
+use inkconvert_core::progress::{CancelToken, NoProgress};
+use inkconvert_core::{ConvertOptions, Format, Limits};
 
 /// Configura o caminho do PDFium baixado por `scripts/fetch-pdfium.*`, se não houver um definido.
 pub fn setup_pdfium() {
@@ -21,7 +21,7 @@ pub fn setup_pdfium() {
     } else {
         root.join("vendor/pdfium/linux-x64/lib")
     };
-    ereader_core::pdf::reader::set_library_dir(dir);
+    inkconvert_core::pdf::reader::set_library_dir(dir);
 }
 
 pub fn fixture(name: &str) -> PathBuf {
@@ -99,7 +99,7 @@ pub fn numbered_bmp(path: &Path, n: u32) {
         }
     });
     let mut f = std::fs::File::create(path).unwrap();
-    ereader_core::bmp::write_gray_bmp(&mut f, &img).unwrap();
+    inkconvert_core::bmp::write_gray_bmp(&mut f, &img).unwrap();
 }
 
 pub fn request(inputs: Vec<PathBuf>, target: Format, out: &Path) -> ConvertRequest {
@@ -118,8 +118,8 @@ pub fn request(inputs: Vec<PathBuf>, target: Format, out: &Path) -> ConvertReque
     }
 }
 
-pub fn run(req: &ConvertRequest) -> ereader_core::Result<ConvertReport> {
-    ereader_core::convert(req, &NoProgress, &CancelToken::new())
+pub fn run(req: &ConvertRequest) -> inkconvert_core::Result<ConvertReport> {
+    inkconvert_core::convert(req, &NoProgress, &CancelToken::new())
 }
 
 /// Lista arquivos de uma pasta (inclui temporários ocultos).

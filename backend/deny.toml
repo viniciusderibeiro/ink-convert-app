@@ -1,5 +1,5 @@
 # cargo-deny: licenças permitidas e fontes de dependências.
-# O projeto é MIT; dependências GPL/AGPL/LGPL são proibidas (ver docs/projeto/REQUISITOS.md).
+# O projeto é MIT; dependências GPL/AGPL/LGPL são proibidas (ver docs/projeto/requisitos.md).
 
 [graph]
 all-features = false

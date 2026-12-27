@@ -1,5 +1,5 @@
 {
-  "name": "ereader-convert",
+  "name": "inkconvert",
   "private": true,
   "version": "0.2.0",
   "license": "MIT",
@@ -12,8 +12,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && vue-tsc --noEmit -p tsconfig.node.json",
-    "test": "node scripts/vitest.mjs run",
-    "test:watch": "node scripts/vitest.mjs",
+    "test": "node scripts/run-vitest.mjs run",
+    "test:watch": "node scripts/run-vitest.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

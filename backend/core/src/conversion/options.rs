@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::format::Format;
+use crate::file_format::Format;
 use crate::imaging::{Depth, ImageOptions};
 
 /// Família tipográfica para paginação de texto (fontes embutidas, ver D-A2).

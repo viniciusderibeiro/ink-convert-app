@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# API do eReader Convert (Rust, PDFium e Tesseract). O contexto é a raiz do projeto.
+# API do InkConvert (Rust, PDFium e Tesseract). O contexto é a raiz do projeto.
 
 FROM rust:1.100.1-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS base
 RUN apt-get update \
@@ -42,8 +42,8 @@ COPY backend backend
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/workspace/backend/target \
     cd backend \
- && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} cargo build --release --locked -p ereader-server \
- && cp target/release/ereader-server /usr/local/bin/
+ && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} cargo build --release --locked -p inkconvert-server \
+ && cp target/release/inkconvert-server /usr/local/bin/
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime
 RUN apt-get update \
@@ -53,13 +53,13 @@ RUN apt-get update \
  && install -d -o app -g app -m 700 /data
 COPY --from=pdfium /opt/pdfium/lib/libpdfium.so /opt/pdfium/
 COPY --from=pdfium /opt/pdfium/LICENSE* /opt/pdfium/licenses* /opt/pdfium/licenses/
-COPY --from=build /usr/local/bin/ereader-server /usr/local/bin/
-ENV ERC_ADDR=0.0.0.0:8000 \
-    ERC_DATA_DIR=/data \
+COPY --from=build /usr/local/bin/inkconvert-server /usr/local/bin/
+ENV INKCONVERT_ADDR=0.0.0.0:8000 \
+    INKCONVERT_DATA_DIR=/data \
     PDFIUM_DYNAMIC_LIB_PATH=/opt/pdfium
 USER app
 VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=4s --start-period=20s --start-interval=1s \
-  CMD ["ereader-server", "healthcheck"]
-CMD ["ereader-server"]
+  CMD ["inkconvert-server", "healthcheck"]
+CMD ["inkconvert-server"]

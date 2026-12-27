@@ -9,8 +9,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // O servidor recusa pedidos de outra origem; sem `changeOrigin`, ele recebe o endereço do Vite.
-    proxy: { '/api': { target: process.env.ERC_API_URL ?? 'http://127.0.0.1:8000' } },
+    proxy: { '/api': { target: process.env.INKCONVERT_API_URL ?? 'http://127.0.0.1:8000' } },
     // Pastas do Windows montadas no contêiner não avisam mudanças ao Linux.
-    watch: { usePolling: process.env.ERC_POLLING === '1', interval: 300 },
+    watch: { usePolling: process.env.INKCONVERT_POLLING === '1', interval: 300 },
   },
 })

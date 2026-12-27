@@ -44,7 +44,7 @@ test('baixa vários resultados em um ZIP e os mantém no histórico', async ({ p
   await convertButton(page).click()
   await expect(page.getByText('Concluído', { exact: true })).toHaveCount(2)
   const [zip] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar tudo' }).click()])
-  expect(zip.suggestedFilename()).toBe('eReader Convert.zip')
+  expect(zip.suggestedFilename()).toBe('InkConvert.zip')
 
   // Recarregar a página perde a fila, mas não os resultados.
   await page.reload()

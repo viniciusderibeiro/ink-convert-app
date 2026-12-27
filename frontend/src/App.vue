@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Sidebar from './components/Sidebar.vue'
+import AppSidebar from './components/AppSidebar.vue'
 import CommandPalette, { type PaletteCommand } from './components/CommandPalette.vue'
 import StateMessage from './components/StateMessage.vue'
 import ConvertView from './views/ConvertView.vue'
@@ -10,7 +10,7 @@ import SettingsView from './views/SettingsView.vue'
 import { useSettingsStore } from './stores/settings'
 import { useQueueStore } from './stores/queue'
 import { useUiStore, type View } from './stores/ui'
-import { ALL_FORMATS, type Format } from './lib/types'
+import { ALL_FORMATS, type Format } from './types/api'
 
 const { t } = useI18n()
 const settings = useSettingsStore()
@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="flex h-full">
     <input ref="picker" type="file" multiple class="hidden" :accept="accept" :aria-label="t('import.choose')" @change="onPicked" />
-    <Sidebar />
+    <AppSidebar />
     <StateMessage v-if="!settings.loaded" class="flex-1" kind="loading" :title="t('common.loading')" />
     <StateMessage v-else-if="!settings.profiles.length" class="flex-1" kind="error" :title="t('common.startError')" :hint="settings.loadError ?? undefined">
       <button type="button" class="btn btn-primary" @click="settings.load()">{{ t('common.retry') }}</button>

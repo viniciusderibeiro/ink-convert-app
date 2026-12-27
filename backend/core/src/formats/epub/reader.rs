@@ -16,10 +16,10 @@ use quick_xml::events::Event;
 use quick_xml::{Reader, XmlVersion};
 use zip::ZipArchive;
 
-use super::html;
+use super::xhtml;
+use crate::document::{Block, EncodedImage, FlowDocument, Metadata};
 use crate::error::{CoreError, Result};
 use crate::limits::Limits;
-use crate::model::{Block, EncodedImage, FlowDocument, Metadata};
 use crate::pipeline::Warning;
 
 const FONT_OBFUSCATION: [&str; 2] = [
@@ -170,7 +170,7 @@ fn attr_value(e: &quick_xml::events::BytesStart<'_>, name: &str) -> Option<Strin
     e.attributes().with_checks(false).flatten().find_map(|a| {
         (a.key.local_name().as_ref() == name)
             .then(|| {
-                a.normalized_value_with(XmlVersion::Implicit1_0, 8, html::html_entity)
+                a.normalized_value_with(XmlVersion::Implicit1_0, 8, xhtml::html_entity)
                     .ok()
                     .map(|v| v.into_owned())
             })
@@ -232,7 +232,7 @@ fn parse_opf(xml: &str) -> Opf {
                 if let Ok(Some(c)) = g.resolve_char_ref() {
                     text.push(c);
                 } else {
-                    text.push_str(html::html_entity(&g.xml10_content()).unwrap_or(" "));
+                    text.push_str(xhtml::html_entity(&g.xml10_content()).unwrap_or(" "));
                 }
             }
             Event::End(_) => {
@@ -389,7 +389,7 @@ pub fn read_from<R: Read + Seek>(
         let Ok(xhtml) = pkg.read_text(&file) else {
             continue;
         };
-        let parsed = html::parse(&xhtml);
+        let parsed = xhtml::parse(&xhtml);
         scripts |= parsed.had_scripts;
         external |= parsed.had_external;
         if parsed.blocks.is_empty() && parsed.images.is_empty() {

@@ -5,9 +5,9 @@ use image::{GrayImage, ImageFormat, ImageReader};
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
+use crate::document::{Metadata, PageImage, PagedSource, RenderHint};
 use crate::error::{CoreError, Result};
 use crate::limits::Limits;
-use crate::model::{Metadata, PageImage, PagedSource, RenderHint};
 
 /// Ordena caminhos pela ordem natural do nome ("2.bmp" antes de "10.bmp").
 pub fn natural_sort(paths: &mut [PathBuf]) {

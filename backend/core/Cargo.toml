@@ -1,5 +1,5 @@
 [package]
-name = "ereader-core"
+name = "inkconvert-core"
 description = "Conversão local entre PDF, XTC, XTCH, EPUB, TXT e BMP para e-readers Xteink"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ authors.workspace = true
 publish = false
 
 [lib]
-name = "ereader_core"
+name = "inkconvert_core"
 
 [lints]
 workspace = true

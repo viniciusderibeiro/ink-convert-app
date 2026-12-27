@@ -1,4 +1,4 @@
-# Exceções do cargo-audit, cada uma com justificativa (ver docs/projeto/DECISOES.md, D-SEC1).
+# Exceções do cargo-audit, cada uma com justificativa (ver docs/projeto/decisoes.md, D-SEC1).
 [advisories]
 ignore = [
   # quick-xml 0.38.4 (DoS quadrático ao ler XML não confiável). Chega apenas por

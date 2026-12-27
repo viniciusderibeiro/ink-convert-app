@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Download, Eraser, Play, Square } from '@lucide/vue'
 import DropZone from '../components/DropZone.vue'
 import QueueList from '../components/QueueList.vue'
-import ItemPanel from '../components/ItemPanel.vue'
+import QueueItemPanel from '../components/QueueItemPanel.vue'
 import PreviewPane from '../components/PreviewPane.vue'
 import OptionsPanel from '../components/OptionsPanel.vue'
 import StateMessage from '../components/StateMessage.vue'
@@ -58,7 +58,7 @@ function downloadAll() {
             <StateMessage v-else :title="t('queue.empty')" :hint="t('queue.emptyHint')" compact />
           </div>
           <div class="flex min-h-0 flex-1 flex-col border-t border-line">
-            <ItemPanel v-if="queue.selected && (queue.selected.error || queue.selected.report || queue.selected.inputs.length > 1 || queue.selected.status === 'needsPassword')" :item="queue.selected" />
+            <QueueItemPanel v-if="queue.selected && (queue.selected.error || queue.selected.report || queue.selected.inputs.length > 1 || queue.selected.status === 'needsPassword')" :item="queue.selected" />
             <PreviewPane />
           </div>
         </div>

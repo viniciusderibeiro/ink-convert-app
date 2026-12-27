@@ -2,5 +2,5 @@
 
 pub mod facsimile;
 pub mod imaging;
-pub mod layout;
 pub mod ocr;
+pub mod pagination;

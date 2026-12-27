@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { api } from '../lib/api'
-import type { HistoryEntry } from '../lib/types'
+import { api } from '../services/apiClient'
+import type { HistoryEntry } from '../types/api'
 import { describeError } from '../i18n'
 
 export const useHistoryStore = defineStore('history', () => {

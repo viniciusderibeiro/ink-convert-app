@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Trash2 } from '@lucide/vue'
-import Segmented from '../components/fields/Segmented.vue'
+import SegmentedField from '../components/fields/SegmentedField.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useSettingsStore } from '../stores/settings'
 import { useUiStore } from '../stores/ui'
-import type { Theme } from '../lib/types'
+import type { Theme } from '../types/api'
 
 const store = useSettingsStore()
 const ui = useUiStore()
@@ -44,7 +44,7 @@ async function save() {
 
         <section class="flex flex-col gap-3">
           <h2 class="section-title">{{ t('settings.appearance') }}</h2>
-          <Segmented v-model="themeModel" :options="themeOptions" :label="t('settings.theme')" />
+          <SegmentedField v-model="themeModel" :options="themeOptions" :label="t('settings.theme')" />
         </section>
 
         <section class="flex flex-col gap-3">

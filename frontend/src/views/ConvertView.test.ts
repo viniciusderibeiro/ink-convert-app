@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api', () => ({ api: { planWarnings: async () => [], previewPage: () => new Promise(() => {}) } }))
+vi.mock('../services/apiClient', () => ({ api: { planWarnings: async () => [], previewPage: () => new Promise(() => {}) } }))
 const download = vi.hoisted(() => ({ downloadFile: vi.fn(), downloadArchive: vi.fn() }))
 vi.mock('../composables/useDownload', () => ({ useDownload: () => download }))
 import ConvertView from './ConvertView.vue'

@@ -1,9 +1,9 @@
 //! Testes de `writer.rs`.
 
 use super::*;
+use crate::document::Metadata;
 use crate::epub::read_from;
 use crate::limits::Limits;
-use crate::model::Metadata;
 use std::io::Cursor;
 
 fn sample() -> FlowDocument {
@@ -52,7 +52,7 @@ fn write_then_read_round_trip() {
     let mut buf = Cursor::new(Vec::new());
     write(&sample(), &mut buf).unwrap();
     let bytes = buf.into_inner();
-    assert_eq!(crate::format::sniff(&bytes), Some(crate::Format::Epub));
+    assert_eq!(crate::file_format::sniff(&bytes), Some(crate::Format::Epub));
     assert_eq!(&bytes[30..38], b"mimetype");
     let (doc, warnings) = read_from(Cursor::new(bytes), &Limits::default()).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");

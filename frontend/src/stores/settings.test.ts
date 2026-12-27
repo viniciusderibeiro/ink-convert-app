@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 const api = vi.hoisted(() => ({ getSettings: vi.fn(), listProfiles: vi.fn(), listPresets: vi.fn(), appInfo: vi.fn(), saveSettings: vi.fn() }))
-vi.mock('../lib/api', () => ({ api }))
+vi.mock('../services/apiClient', () => ({ api }))
 import { applyTheme, defaultSettings, useSettingsStore } from './settings'
 
 describe('settings store', () => {

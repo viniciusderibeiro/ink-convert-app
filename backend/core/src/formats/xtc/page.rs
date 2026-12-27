@@ -1,4 +1,4 @@
-//! Páginas XTG (1 bit) e XTH (4 tons), conforme `docs/formatos/XTC-XTG-XTH-XTCH.md`.
+//! Páginas XTG (1 bit) e XTH (4 tons), conforme `docs/formatos/xtc-xtg-xth-xtch.md`.
 
 use image::{GrayImage, Luma};
 

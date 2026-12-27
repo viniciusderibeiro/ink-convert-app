@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const previewPage = vi.fn()
-vi.mock('../lib/api', () => ({ api: { previewPage: (r: unknown) => previewPage(r) } }))
+vi.mock('../services/apiClient', () => ({ api: { previewPage: (r: unknown, signal: AbortSignal) => previewPage(r, signal) } }))
 
 import PreviewPane from './PreviewPane.vue'
 import { useQueueStore } from '../stores/queue'
@@ -76,6 +76,33 @@ describe('PreviewPane', () => {
     expect(previewPage).not.toHaveBeenCalled()
     s.settings.options.image.contrast = 20
     await vi.waitFor(() => expect(previewPage).toHaveBeenCalledTimes(1))
+  })
+
+  it('interrupts the preview of the previous file, but not when only the page changes', async () => {
+    const w = mountApp(PreviewPane)
+    const q = useQueueStore()
+    q.items = [queueItem({ id: 'a' }), queueItem({ id: 'b' })]
+    q.select('a')
+    await vi.waitFor(() => expect(w.text()).toContain('Página 1 de 3'))
+    // Como o `fetch`: só termina quando o pedido é interrompido.
+    const signals: AbortSignal[] = []
+    previewPage.mockImplementation((_, signal: AbortSignal) => new Promise((_resolve, reject) => {
+      signals.push(signal)
+      signal.addEventListener('abort', () => reject({ code: 'offline', message: '' }))
+    }))
+    const next = w.get('[aria-label="Próxima página"]')
+    await next.trigger('click')
+    await vi.waitFor(() => expect(signals).toHaveLength(1))
+    await next.trigger('click')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(signals[0]!.aborted).toBe(false)
+
+    q.select('b')
+    await vi.waitFor(() => expect(signals).toHaveLength(2))
+    expect(signals[0]!.aborted).toBe(true)
+    expect(w.find('[role=alert]').exists()).toBe(false)
+    w.unmount()
+    expect(signals[1]!.aborted).toBe(true)
   })
 
   it('still allows changing pages after one page fails', async () => {

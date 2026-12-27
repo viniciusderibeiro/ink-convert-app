@@ -6,10 +6,10 @@ use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use super::page::{self, PAGE_HEADER_LEN, PageKind};
+use crate::document::{Chapter, Metadata, PageImage, PagedSource, RenderHint};
 use crate::error::{CoreError, Result};
-use crate::format::{XTC_MAGIC, XTCH_MAGIC};
+use crate::file_format::{XTC_MAGIC, XTCH_MAGIC};
 use crate::limits::Limits;
-use crate::model::{Chapter, Metadata, PageImage, PagedSource, RenderHint};
 
 pub const HEADER_LEN: u64 = 56;
 pub const METADATA_LEN: u64 = 256;

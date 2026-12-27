@@ -3,7 +3,7 @@ import type { Component } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { i18n } from '../i18n'
-import type { ConvertReport, DeviceProfile, FileInfo, HistoryEntry } from '../lib/types'
+import type { ConvertReport, DeviceProfile, FileInfo, HistoryEntry } from '../types/api'
 import type { InputFile, QueueItem } from '../stores/queue'
 
 /** Monta um componente com Pinia nova e os textos em português. */

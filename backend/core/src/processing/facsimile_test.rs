@@ -1,7 +1,7 @@
 //! Testes de `facsimile.rs`.
 
 use super::*;
-use crate::model::{EncodedImage, FacsimileRow};
+use crate::document::{EncodedImage, FacsimileRow};
 
 /// Quatro palavras de 100 pixels, 20 de espaço.
 fn block(indent: u32) -> Facsimile {

@@ -23,7 +23,7 @@ fn write_then_read_round_trip() {
     write_gray_bmp(&mut f, &img).unwrap();
     drop(f);
     assert_eq!(
-        crate::format::sniff(&std::fs::read(&p).unwrap()),
+        crate::file_format::sniff(&std::fs::read(&p).unwrap()),
         Some(crate::Format::Bmp)
     );
     let mut src = BmpSource::open(vec![p], &Limits::default()).unwrap();

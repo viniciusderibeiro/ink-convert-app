@@ -1,4 +1,4 @@
-# eReader Convert
+# InkConvert
 
 Aplicativo **web** de código aberto que converte documentos entre PDF, XTC, XTCH, EPUB, TXT e BMP, em
 qualquer direção, com saída otimizada para os leitores e-ink **Xteink** (X4 Classic e X4 Pro, 480 × 800).
@@ -28,11 +28,11 @@ o que já está pronto. Para parar: `docker compose down`.
 | [Desenvolvimento](docs/desenvolvimento.md) | Executar com recarga automática e testar, só com o Docker |
 | [Estrutura do projeto](docs/estrutura.md) | Onde fica cada parte do código e as convenções de teste |
 | [Segurança e dados](docs/seguranca.md) | Validações, limites e o que o aplicativo guarda |
-| [Licenças de terceiros](docs/LICENCAS.md) | Componentes usados e suas licenças |
+| [Licenças de terceiros](docs/licencas.md) | Componentes usados e suas licenças |
 
-Para quem acompanha o projeto: [requisitos](docs/projeto/REQUISITOS.md),
-[decisões](docs/projeto/DECISOES.md), [quadro de tarefas](docs/projeto/KANBAN.md) e
-[roteiro de teste no aparelho](docs/ROTEIRO-APARELHO.md).
+Para quem acompanha o projeto: [requisitos](docs/projeto/requisitos.md),
+[decisões](docs/projeto/decisoes.md), [quadro de tarefas](docs/projeto/kanban.md) e
+[roteiro de teste no aparelho](docs/roteiro-aparelho.md).
 
 ## Licença
 

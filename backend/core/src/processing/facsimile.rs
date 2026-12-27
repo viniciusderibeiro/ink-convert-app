@@ -4,7 +4,7 @@
 use image::imageops::{self, FilterType};
 use image::{GrayImage, Luma};
 
-use crate::model::Facsimile;
+use crate::document::Facsimile;
 
 /// Uma faixa da largura pedida. `gap`: havia uma linha em branco antes.
 pub struct Strip {

@@ -14,7 +14,7 @@ docker compose -f compose.dev.yaml up
 Abra **http://localhost:5173**. Mudanças na interface aparecem sozinhas. Depois de mudar o Rust, recompile com:
 
 ```bash
-docker compose -f compose.dev.yaml restart api
+docker compose -f compose.dev.yaml restart backend
 ```
 
 A primeira compilação demora vários minutos; as seguintes compilam só o que mudou. Os dados deste ambiente são
@@ -36,7 +36,7 @@ docker compose -f compose.yaml -f compose.test.yaml run --rm --build audit
 | `e2e` | Playwright em Chromium e Firefox contra o aplicativo como é entregue |
 | `audit` | Vulnerabilidades e licenças das crates |
 
-Antes do `e2e`, monte o aplicativo com o código atual: `docker compose -f compose.yaml -f compose.test.yaml build api web`.
+Antes do `e2e`, monte o aplicativo com o código atual: `docker compose -f compose.yaml -f compose.test.yaml build backend frontend`.
 Ao terminar, `docker compose -f compose.yaml -f compose.test.yaml down -v` remove o ambiente de testes e seus caches.
 
 ## Dependências do frontend
@@ -44,7 +44,7 @@ Ao terminar, `docker compose -f compose.yaml -f compose.test.yaml down -v` remov
 O `package-lock.json` deve ser gerado no Linux; no Windows, o npm omite pacotes e o `npm ci` dos contêineres falha:
 
 ```bash
-docker compose -f compose.dev.yaml run --rm --no-deps web npm install --package-lock-only
+docker compose -f compose.dev.yaml run --rm --no-deps frontend npm install --package-lock-only
 ```
 
 ## Versão
@@ -56,6 +56,6 @@ O número fica em `backend/Cargo.toml` (mostrado em **Sobre**), `frontend/packag
 A CLI de desenvolvimento usa o mesmo núcleo. Arquivos dentro da pasta do projeto aparecem em `/workspace`:
 
 ```bash
-docker compose -f compose.dev.yaml run --rm --no-deps api \
-  cargo run -p ereader-core --bin xconv -- /workspace/livro.pdf --inspect
+docker compose -f compose.dev.yaml run --rm --no-deps backend \
+  cargo run -p inkconvert-core --bin inkconvert -- /workspace/livro.pdf --inspect
 ```

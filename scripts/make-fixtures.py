@@ -1,7 +1,7 @@
 """Gera fixtures de teste que exigem ferramentas externas (pypdf).
 
 Uso: python scripts/make-fixtures.py
-Saída: backend/core/tests/fixtures/protegido.pdf (senha: senha123), texto original de autoria do projeto.
+Saída: backend/core/tests/fixtures/password-protected.pdf (senha: senha123), texto original de autoria do projeto.
 """
 import io
 import pathlib
@@ -42,9 +42,9 @@ def main() -> None:
     for page in reader.pages:
         writer.add_page(page)
     writer.encrypt(user_password="senha123", owner_password="dono-teste", algorithm="AES-256")
-    with open(OUT / "protegido.pdf", "wb") as f:
+    with open(OUT / "password-protected.pdf", "wb") as f:
         writer.write(f)
-    print("gerado:", OUT / "protegido.pdf")
+    print("gerado:", OUT / "password-protected.pdf")
 
 
 if __name__ == "__main__":

@@ -3,5 +3,5 @@
 pub mod error;
 pub mod hash;
 pub mod limits;
-pub mod output;
-pub mod temp;
+pub mod output_files;
+pub mod temp_dir;

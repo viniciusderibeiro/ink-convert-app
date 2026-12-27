@@ -42,17 +42,17 @@ fn recognizes_rendered_text_when_available() {
         eprintln!("Tesseract ausente; teste de OCR real pulado");
         return;
     };
-    let doc = crate::model::FlowDocument {
-        blocks: vec![crate::model::Block::Paragraph(
+    let doc = crate::document::FlowDocument {
+        blocks: vec![crate::document::Block::Paragraph(
             "Conversor de livros para leitura".into(),
         )],
         ..Default::default()
     };
     let mut opts = crate::options::ConvertOptions::default();
     opts.text.font_size = 14.0;
-    let mut src = crate::layout::paginate(
+    let mut src = crate::pagination::paginate(
         &doc,
-        &crate::profile::x4_classic(),
+        &crate::device_profile::x4_classic(),
         &opts,
         &CancelToken::new(),
     )
@@ -60,7 +60,7 @@ fn recognizes_rendered_text_when_available() {
     let img = src
         .render_page(
             0,
-            crate::model::RenderHint {
+            crate::document::RenderHint {
                 max_width: 1440,
                 max_height: 2400,
             },

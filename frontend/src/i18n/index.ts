@@ -1,4 +1,4 @@
-import { toCommandError } from '../lib/types'
+import { toCommandError } from '../types/api'
 import { createI18n } from 'vue-i18n'
 import ptBR from './pt-BR'
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api', () => ({ api: { deleteFile: async () => {} } }))
+vi.mock('../services/apiClient', () => ({ api: { deleteFile: async () => {} } }))
 import QueueList from './QueueList.vue'
 import { useQueueStore } from '../stores/queue'
 import { fakeLayout, freshPinia, mountApp, queueItem } from '../test/helpers'

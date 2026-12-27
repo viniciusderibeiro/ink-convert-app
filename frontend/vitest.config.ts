@@ -1,7 +1,7 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
 import viteConfig from './vite.config.ts'
 
-// Execute pelos scripts do npm (`npm test`), que usam scripts/vitest.mjs (ver comentário lá).
+// Execute pelos scripts do npm (`npm test`), que usam scripts/run-vitest.mjs (ver comentário lá).
 export default mergeConfig(
   viteConfig,
   defineConfig({

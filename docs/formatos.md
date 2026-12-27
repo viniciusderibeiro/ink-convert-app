@@ -25,4 +25,4 @@ Qualquer formato da tabela pode ser convertido em qualquer outro.
 O aplicativo avisa sobre essas perdas antes de converter.
 
 A especificação usada para os formatos Xteink está em
-[XTC, XTG, XTH e XTCH](formatos/XTC-XTG-XTH-XTCH.md).
+[XTC, XTG, XTH e XTCH](formatos/xtc-xtg-xth-xtch.md).

@@ -1,7 +1,7 @@
 // Textos da interface em português do Brasil. Para traduzir, crie outro arquivo com as mesmas
 // chaves e registre-o em ./index.ts.
 export default {
-  app: { name: 'eReader Convert' },
+  app: { name: 'InkConvert' },
   nav: {
     convert: 'Conversão',
     history: 'Histórico',

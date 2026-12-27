@@ -3,21 +3,22 @@
 #   docker compose -f compose.dev.yaml up
 #
 # A interface atualiza sozinha. Depois de mudar o Rust:
-#   docker compose -f compose.dev.yaml restart api
-name: ereader-convert-dev
+#   docker compose -f compose.dev.yaml restart backend
+name: inkconvert-dev
 
 services:
-  api:
+  backend:
+    container_name: inkconvert-dev-backend
     platform: linux/amd64
     build:
       context: .
       dockerfile: backend/Dockerfile
       target: dev
     init: true
-    command: cargo run --locked -p ereader-server
+    command: cargo run --locked -p inkconvert-server
     environment:
-      ERC_ADDR: 0.0.0.0:8000
-      ERC_DATA_DIR: /data
+      INKCONVERT_ADDR: 0.0.0.0:8000
+      INKCONVERT_DATA_DIR: /data
       CARGO_BUILD_JOBS: ${CARGO_BUILD_JOBS:-4}
     volumes:
       - .:/workspace:ro
@@ -25,7 +26,8 @@ services:
       - cargo-target:/cache/target
       - data:/data
 
-  web:
+  frontend:
+    container_name: inkconvert-dev-frontend
     platform: linux/amd64
     build:
       context: frontend
@@ -33,8 +35,8 @@ services:
     init: true
     command: npm run dev -- --host 0.0.0.0
     environment:
-      ERC_API_URL: http://api:8000
-      ERC_POLLING: "1"
+      INKCONVERT_API_URL: http://backend:8000
+      INKCONVERT_POLLING: "1"
     volumes:
       - ./frontend:/app
       # As dependências do Linux ficam na imagem, separadas das instaladas no computador.

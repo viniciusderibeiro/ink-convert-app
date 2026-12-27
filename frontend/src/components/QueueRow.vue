@@ -5,7 +5,7 @@ import {
   CircleAlert, CircleCheck, CircleSlash, Download, FileText, Images, Lock, LoaderCircle, RotateCcw, Square, X,
 } from '@lucide/vue'
 import type { QueueItem } from '../stores/queue'
-import { formatBytes } from '../lib/format'
+import { formatBytes } from '../utils/formatBytes'
 import { useDownload } from '../composables/useDownload'
 
 const props = defineProps<{ item: QueueItem; selected: boolean }>()

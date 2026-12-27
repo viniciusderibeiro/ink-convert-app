@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const saveSettings = vi.fn(async (s: unknown) => s)
-vi.mock('../lib/api', () => ({ api: { saveSettings: (s: unknown) => saveSettings(s) } }))
+vi.mock('../services/apiClient', () => ({ api: { saveSettings: (s: unknown) => saveSettings(s) } }))
 
 import SettingsView from './SettingsView.vue'
 import { useSettingsStore } from '../stores/settings'

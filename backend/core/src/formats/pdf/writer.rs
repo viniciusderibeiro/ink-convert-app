@@ -5,16 +5,16 @@
 //! como camada invisível (modo de renderização 3), deixando o PDF pesquisável.
 //!
 //! Escolhido no lugar do PDFium para a escrita porque o PDFium mantém todas as páginas criadas em
-//! memória até salvar (ver decisão D-A5 em docs/projeto/DECISOES.md).
+//! memória até salvar (ver decisão D-A5 em docs/projeto/decisoes.md).
 
 use flate2::Compression;
 use flate2::write::ZlibEncoder;
 use image::GrayImage;
 use std::io::{Seek, Write};
 
+use crate::document::{Chapter, Metadata};
 use crate::error::{CoreError, Result};
 use crate::imaging::Depth;
-use crate::model::{Chapter, Metadata};
 
 const CATALOG: usize = 1;
 const PAGES: usize = 2;
@@ -250,7 +250,7 @@ impl<W: Write + Seek> PdfPageWriter<W> {
         }
 
         self.start_obj(INFO)?;
-        let mut info = String::from("<< /Producer (eReader Convert)");
+        let mut info = String::from("<< /Producer (InkConvert)");
         if let Some(t) = &self.metadata.title {
             info.push_str(&format!(" /Title {}", pdf_text_string(t)));
         }

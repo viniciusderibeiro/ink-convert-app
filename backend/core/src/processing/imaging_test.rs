@@ -253,3 +253,28 @@ fn contrast_extremes() {
     apply_contrast(&mut img, 0);
     assert_eq!(img, gradient(256, 1));
 }
+
+#[test]
+fn lanczos_matches_the_image_crate_exactly() {
+    // Ruído e bordas fortes, que passam de 0 e 255 no filtro.
+    let mut seed = 7u32;
+    let img = GrayImage::from_fn(193, 317, |x, y| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        Luma([match (x / 24 + y / 40) % 3 {
+            0 => 0,
+            1 => 255,
+            _ => (seed >> 24) as u8,
+        }])
+    });
+    for (w, h) in [
+        (96, 158),
+        (64, 317),
+        (193, 100),
+        (150, 60),
+        (1, 1),
+        (250, 400),
+    ] {
+        let expected = imageops::resize(&img, w, h, FilterType::Lanczos3);
+        assert!(resize_lanczos3(&img, w, h) == expected, "{w}x{h}");
+    }
+}

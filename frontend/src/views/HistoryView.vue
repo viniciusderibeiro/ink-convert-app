@@ -5,7 +5,7 @@ import { useVirtualizer } from '@tanstack/vue-virtual'
 import { Trash2 } from '@lucide/vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useHistoryStore } from '../stores/history'
-import { formatBytes } from '../lib/format'
+import { formatBytes } from '../utils/formatBytes'
 import { errorMessage } from '../i18n'
 import { useDownload } from '../composables/useDownload'
 

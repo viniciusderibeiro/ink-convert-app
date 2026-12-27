@@ -9,8 +9,8 @@ arquivos, e uma **interface em Vue**, que cuida apenas da interação.
 
 | Contêiner | Conteúdo | Rede |
 | --- | --- | --- |
-| `web` | nginx com a interface; repassa `/api` | `http://localhost:8480`, só neste computador |
-| `api` | Servidor Rust, PDFium e Tesseract | Só fala com o `web`; sem internet |
+| `frontend` | nginx com a interface; repassa `/api` | `http://localhost:8480`, só neste computador |
+| `backend` | Servidor Rust, PDFium e Tesseract | Só fala com o `frontend`; sem internet |
 
 Preferências, histórico e arquivos ficam no volume `data`. Os contêineres rodam sem root, sem privilégios
 adicionais e com o sistema de arquivos somente leitura.
@@ -51,5 +51,5 @@ A escrita de PDF a partir de imagens, de EPUB e dos formatos Xteink é própria 
 | Clippy, rustfmt, ESLint, `vue-tsc` | Análise estática e formatação |
 | `cargo-audit`, `cargo-deny`, `npm audit` | Vulnerabilidades e licenças |
 
-Os motivos de cada escolha estão em [decisões](projeto/DECISOES.md) e as licenças em
-[licenças de terceiros](LICENCAS.md).
+Os motivos de cada escolha estão em [decisões](projeto/decisoes.md) e as licenças em
+[licenças de terceiros](licencas.md).

@@ -1,7 +1,7 @@
-//! Núcleo de conversão do eReader Convert.
+//! Núcleo de conversão do InkConvert.
 //!
 //! Crate independente do servidor HTTP. Cada formato tem um leitor e um escritor que passam pelo modelo
-//! intermediário de [`model`]; o [`pipeline`] faz a ponte entre conteúdo paginado e refluível.
+//! intermediário de [`document`]; o [`pipeline`] faz a ponte entre conteúdo paginado e refluível.
 
 #![forbid(unsafe_code)]
 
@@ -10,14 +10,14 @@ pub mod formats;
 pub mod processing;
 pub mod support;
 
-// Caminhos curtos (`ereader_core::pdf`, `ereader_core::pipeline`…) usados pelo servidor e pelos testes.
-pub use conversion::{model, options, pipeline, profile, progress};
-pub use formats::{bmp, epub, format, pdf, txt, xtc};
-pub use processing::{imaging, layout, ocr};
-pub use support::{error, hash, limits, output, temp};
+// Caminhos curtos (`inkconvert_core::pdf`, `inkconvert_core::pipeline`…) usados pelo servidor e pelos testes.
+pub use conversion::{device_profile, document, options, pipeline, progress};
+pub use formats::{bmp, epub, file_format, pdf, txt, xtc};
+pub use processing::{imaging, ocr, pagination};
+pub use support::{error, hash, limits, output_files, temp_dir};
 
 pub use error::{CoreError, Result};
-pub use format::Format;
+pub use file_format::Format;
 pub use limits::Limits;
 pub use options::ConvertOptions;
 pub use pipeline::{ConvertReport, ConvertRequest, convert, inspect};

@@ -13,23 +13,23 @@ use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Instant;
 
 use crate::bmp::{self, BmpSource};
+use crate::device_profile::DeviceProfile;
+use crate::document::{Content, FlowDocument, Metadata, PagedSource, RenderHint};
 use crate::error::{CoreError, Result};
-use crate::format::{self, Format};
+use crate::file_format::{self, Format};
 use crate::hash;
 use crate::imaging::{self, Depth, ImageOptions, Orientation, SUPERSAMPLE, Split};
 use crate::limits::Limits;
-use crate::model::{Content, FlowDocument, Metadata, PagedSource, RenderHint};
 use crate::options::{ConvertOptions, PdfLayout};
-use crate::output::{self, ConflictPolicy, OutputSet};
+use crate::output_files::{self, ConflictPolicy, OutputSet};
 use crate::pdf::{PdfPageWriter, PdfSource};
-use crate::profile::DeviceProfile;
 use crate::progress::{CancelToken, Progress, ProgressSink, Stage};
 use crate::xtc::{ContainerKind, XtcInfo, XtcReader, XtcWriter};
-use crate::{epub, layout, ocr, txt};
+use crate::{epub, ocr, pagination, txt};
 
 /// Aviso exibido antes ou depois da conversão.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,10 +65,10 @@ pub fn open_document(
     let first = inputs
         .first()
         .ok_or_else(|| CoreError::corrupt("nenhum arquivo informado"))?;
-    let detected = format::detect_file(first, limits)?;
+    let detected = file_format::detect_file(first, limits)?;
     if inputs.len() > 1 {
         for p in &inputs[1..] {
-            if format::detect_file(p, limits)?.format != Format::Bmp {
+            if file_format::detect_file(p, limits)?.format != Format::Bmp {
                 return Err(CoreError::UnsupportedConversion(
                     "apenas arquivos BMP podem ser combinados em um documento".into(),
                 ));
@@ -88,12 +88,12 @@ pub fn open_document(
         Format::Txt => {
             let (doc, w) = txt::read(first, limits)?;
             warnings.extend(w);
-            Content::Flow(doc)
+            Content::Flow(Arc::new(doc))
         }
         Format::Epub => {
             let (doc, w) = epub::read(first, limits)?;
             warnings.extend(w);
-            Content::Flow(doc)
+            Content::Flow(Arc::new(doc))
         }
     };
     Ok(OpenedDocument {
@@ -118,7 +118,7 @@ pub struct FileInfo {
 
 /// Valida o arquivo e coleta dados básicos sem convertê-lo.
 pub fn inspect(path: &Path, password: Option<&str>, limits: &Limits) -> Result<FileInfo> {
-    let detected = format::detect_file(path, limits)?;
+    let detected = file_format::detect_file(path, limits)?;
     let mut info = FileInfo {
         path: path.to_path_buf(),
         format: detected.format,
@@ -318,7 +318,7 @@ pub fn prepare_content(
                 && (options.pdf_layout == PdfLayout::Reflow || !options.target.is_paged()) =>
         {
             Ok(match p.reflow(cancel)? {
-                Some(doc) => Content::Flow(doc),
+                Some(doc) => Content::Flow(Arc::new(doc)),
                 None => Content::Paged(p),
             })
         }
@@ -335,7 +335,7 @@ pub fn into_pages(
 ) -> Result<Box<dyn PagedSource>> {
     match content {
         Content::Paged(p) => Ok(p),
-        Content::Flow(f) => layout::paginate(&f, profile, options, cancel),
+        Content::Flow(f) => pagination::paginate(&f, profile, options, cancel),
     }
 }
 
@@ -421,20 +421,21 @@ impl ScreenPlan {
 
     /// Renderiza com pelo menos o dobro da resolução final (supersampling). Se o recorte ou a divisão
     /// ampliarem a página, a origem vetorial é renderizada de novo, maior: o segundo valor.
+    fn render_hint(&self, factor: f64) -> RenderHint {
+        let side = self.width.max(self.height) * SUPERSAMPLE;
+        let side = (f64::from(side) * factor).ceil() as u32;
+        RenderHint {
+            max_width: side,
+            max_height: side,
+        }
+    }
+
     fn render_source(
         &self,
         src: &mut dyn PagedSource,
         page: usize,
     ) -> Result<(GrayImage, Option<GrayImage>)> {
-        let side = self.width.max(self.height) * SUPERSAMPLE;
-        let hint = |factor: f64| {
-            let side = (f64::from(side) * factor).ceil() as u32;
-            RenderHint {
-                max_width: side,
-                max_height: side,
-            }
-        };
-        let base = src.render_page(page, hint(1.0))?;
+        let base = src.render_page(page, self.render_hint(1.0))?;
         if !src.is_scalable() {
             return Ok((base, None));
         }
@@ -449,7 +450,7 @@ impl ScreenPlan {
         if factor <= 1.0 {
             return Ok((base, None));
         }
-        match src.render_page(page, hint(factor)) {
+        match src.render_page(page, self.render_hint(factor)) {
             Ok(larger) => Ok((base, Some(larger))),
             // Limite de tamanho configurado pelo usuário: vale a renderização base.
             Err(CoreError::LimitExceeded(_)) => Ok((base, None)),
@@ -560,10 +561,29 @@ fn default_stem(inputs: &[PathBuf], meta: &Metadata) -> String {
     inputs.first().and_then(from_file).unwrap_or_default()
 }
 
+/// Texto refluível já extraído das entradas, com o que a leitura informou.
+#[derive(Debug, Clone)]
+pub struct ExtractedText {
+    pub format: Format,
+    pub document: Arc<FlowDocument>,
+    pub warnings: Vec<Warning>,
+}
+
 /// Converte conforme o pedido. O original nunca é alterado; em falha ou cancelamento, apenas os
 /// temporários desta conversão são apagados.
 pub fn convert(
     req: &ConvertRequest,
+    progress: &dyn ProgressSink,
+    cancel: &CancelToken,
+) -> Result<ConvertReport> {
+    convert_extracted(req, None, progress, cancel)
+}
+
+/// Como [`convert`], aproveitando o texto que a pré-visualização já extraiu das mesmas entradas, com
+/// as mesmas opções e os mesmos limites. Sem ele, as entradas são lidas.
+pub fn convert_extracted(
+    req: &ConvertRequest,
+    extracted: Option<ExtractedText>,
     progress: &dyn ProgressSink,
     cancel: &CancelToken,
 ) -> Result<ConvertReport> {
@@ -595,7 +615,14 @@ pub fn convert(
         done: 0,
         total: 1,
     });
-    let opened = open_document(&req.inputs, req.password.as_deref(), &req.limits)?;
+    let opened = match extracted {
+        Some(text) => OpenedDocument {
+            format: text.format,
+            content: Content::Flow(text.document),
+            warnings: text.warnings,
+        },
+        None => open_document(&req.inputs, req.password.as_deref(), &req.limits)?,
+    };
     cancel.check()?;
     let source_format = opened.format;
     let mut warnings = opened.warnings;
@@ -660,15 +687,20 @@ pub fn convert(
                     None => (pages, skipped) = (0, true),
                     Some(t) => {
                         let mut w = set.create(&t[0])?;
-                        pages =
-                            layout::write_pdf(&doc, &req.profile, &req.options, &mut w, &cancel)?;
+                        pages = pagination::write_pdf(
+                            &doc,
+                            &req.profile,
+                            &req.options,
+                            &mut w,
+                            &cancel,
+                        )?;
                         w.flush()?;
                         close_file(w)?;
                         skipped = false;
                     }
                 }
             } else {
-                let mut src = layout::paginate(&doc, &req.profile, &req.options, &cancel)?;
+                let mut src = pagination::paginate(&doc, &req.profile, &req.options, &cancel)?;
                 let plan = ScreenPlan::new(src.as_mut(), &req.profile, &req.options)?;
                 match resolve(&out_dir, &stem, target, plan.screen_count(), req)? {
                     None => (pages, skipped) = (0, true),
@@ -704,7 +736,7 @@ pub fn convert(
                             let n = p.page_count();
                             let (d, w) =
                                 paged_to_flow(p.as_mut(), &req.options, progress, &cancel)?;
-                            (d, n, w)
+                            (Arc::new(d), n, w)
                         }
                     };
                     warnings.extend(w);
@@ -770,7 +802,7 @@ fn resolve(
     pages: usize,
     req: &ConvertRequest,
 ) -> Result<Option<Vec<PathBuf>>> {
-    output::resolve_group(dir, stem, req.conflict, &req.inputs, |s| {
+    output_files::resolve_group(dir, stem, req.conflict, &req.inputs, |s| {
         output_names(target, s, pages)
     })
 }
@@ -845,6 +877,35 @@ fn write_paged(
         total,
     });
     let mut first = 0;
+    // Texto diagramado: cada thread renderiza e processa a própria página. O PDFium e os leitores de
+    // arquivo só atendem uma por vez e seguem o caminho abaixo.
+    let parallel = !want_text && !src.is_scalable();
+    if let (true, Some(pool), Some(renderer)) = (parallel, pool, src.shared_renderer()) {
+        let hint = plan.render_hint(1.0);
+        while first < page_total {
+            let end = (first + chunk * 4).min(page_total);
+            let processed = pool.install(|| {
+                (first..end)
+                    .into_par_iter()
+                    .map(|i| {
+                        cancel.check()?;
+                        Ok(plan.process(&renderer.render(i, hint)?, i))
+                    })
+                    .collect::<Result<Vec<_>>>()
+            })?;
+            for img in processed.iter().flatten() {
+                cancel.check()?;
+                sink.write(set, img, None)?;
+                done += 1;
+                progress.report(Progress {
+                    stage: Stage::Rendering,
+                    done,
+                    total,
+                });
+            }
+            first = end;
+        }
+    }
     while first < page_total {
         let end = (first + chunk).min(page_total);
         let mut raw = Vec::with_capacity(end - first);
@@ -918,15 +979,37 @@ fn paged_to_flow(
             max_width: 3000,
             max_height: 3000,
         };
-        for (n, &i) in need_ocr.iter().enumerate() {
-            cancel.check()?;
-            let img = src.render_page(i, hint)?;
-            pages[i] = Some(engine.recognize(&img, &options.ocr.languages, cancel)?);
-            progress.report(Progress {
-                stage: Stage::Ocr,
-                done: n + 1,
-                total: need_ocr.len(),
-            });
+        let pool = thread_pool();
+        // Duas páginas por thread: uma lenta não deixa as outras paradas, e a memória é limitada.
+        let batch = pool.map_or(1, |p| p.current_num_threads() * 2);
+        let done = Mutex::new(0);
+        for group in need_ocr.chunks(batch) {
+            let mut images = Vec::with_capacity(group.len());
+            for &i in group {
+                cancel.check()?;
+                images.push((i, src.render_page(i, hint)?));
+            }
+            let recognize = |(i, img): &(usize, GrayImage)| -> Result<(usize, String)> {
+                let text = engine.recognize(img, &options.ocr.languages, cancel)?;
+                // A trava cobre o aviso: o progresso nunca anda para trás.
+                let mut done = done.lock().unwrap_or_else(PoisonError::into_inner);
+                *done += 1;
+                progress.report(Progress {
+                    stage: Stage::Ocr,
+                    done: *done,
+                    total: need_ocr.len(),
+                });
+                Ok((*i, text))
+            };
+            let texts: Vec<(usize, String)> = match pool {
+                Some(pool) => {
+                    pool.install(|| images.par_iter().map(recognize).collect::<Result<_>>())?
+                }
+                None => images.iter().map(recognize).collect::<Result<_>>()?,
+            };
+            for (i, text) in texts {
+                pages[i] = Some(text);
+            }
         }
         warnings.push(Warning::new(
             "ocr_used",
@@ -943,7 +1026,7 @@ fn paged_to_flow(
     let chapters = src.chapters();
     for (i, text) in pages.into_iter().enumerate() {
         if let Some(c) = chapters.iter().find(|c| c.start_page == i) {
-            doc.blocks.push(crate::model::Block::Heading {
+            doc.blocks.push(crate::document::Block::Heading {
                 level: 1,
                 text: c.title.clone(),
             });
@@ -952,7 +1035,7 @@ fn paged_to_flow(
             doc.blocks.extend(
                 txt::paragraphs(&t)
                     .into_iter()
-                    .map(crate::model::Block::Paragraph),
+                    .map(crate::document::Block::Paragraph),
             );
         }
     }

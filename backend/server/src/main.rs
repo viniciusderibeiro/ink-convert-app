@@ -1,19 +1,20 @@
-//! Servidor local do eReader Convert. Configuração por variáveis de ambiente:
+//! Servidor local do InkConvert. Configuração por variáveis de ambiente:
 //!
-//! - `ERC_ADDR`: endereço de escuta (padrão `127.0.0.1:8000`).
-//! - `ERC_DATA_DIR`: pasta de dados (padrão `data`).
-//! - `ERC_ALLOWED_HOSTS`: nomes aceitos no cabeçalho `Host`, separados por vírgula.
-//! - `ERC_RETENTION_HOURS`: horas até apagar envios e resultados (padrão 24).
-//! - `ERC_LOG`: nível de log (padrão `info`).
+//! - `INKCONVERT_ADDR`: endereço de escuta (padrão `127.0.0.1:8000`).
+//! - `INKCONVERT_DATA_DIR`: pasta de dados (padrão `data`).
+//! - `INKCONVERT_ALLOWED_HOSTS`: nomes aceitos no cabeçalho `Host`, separados por vírgula.
+//! - `INKCONVERT_RETENTION_HOURS`: horas até apagar envios e resultados (padrão 24).
+//! - `INKCONVERT_LOG`: nível de log (padrão `info`).
 
-mod api;
-mod archive;
-mod convert;
-mod error;
-mod files;
-mod guard;
-mod jobs;
-mod storage;
+mod api_error;
+mod conversion;
+mod file_store;
+mod job_registry;
+mod json_store;
+mod origin_guard;
+mod routes;
+mod state;
+mod zip_archive;
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -70,24 +71,24 @@ async fn shutdown_signal() {
 }
 
 async fn serve(addr: String) -> Result<(), BoxError> {
-    let data_dir = PathBuf::from(var("ERC_DATA_DIR", "data"));
-    let retention = var("ERC_RETENTION_HOURS", "24")
+    let data_dir = PathBuf::from(var("INKCONVERT_DATA_DIR", "data"));
+    let retention = var("INKCONVERT_RETENTION_HOURS", "24")
         .parse::<u32>()
         .ok()
         .filter(|h| *h > 0)
-        .ok_or("ERC_RETENTION_HOURS deve ser um número inteiro maior que zero")?;
-    let hosts: Arc<[String]> = var("ERC_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")
+        .ok_or("INKCONVERT_RETENTION_HOURS deve ser um número inteiro maior que zero")?;
+    let hosts: Arc<[String]> = var("INKCONVERT_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")
         .split(',')
         .map(|h| h.trim().to_string())
         .filter(|h| !h.is_empty())
         .collect();
 
-    let state = Arc::new(api::AppState::new(
+    let state = Arc::new(state::AppState::new(
         &data_dir,
         Duration::from_secs(u64::from(retention) * 3600),
     )?);
-    ereader_core::temp::set_base_dir(data_dir.join("tmp"));
-    ereader_core::temp::cleanup()?;
+    inkconvert_core::temp_dir::set_base_dir(data_dir.join("tmp"));
+    inkconvert_core::temp_dir::cleanup()?;
 
     let sweeper = Arc::clone(&state);
     tokio::spawn(async move {
@@ -95,7 +96,7 @@ async fn serve(addr: String) -> Result<(), BoxError> {
         loop {
             timer.tick().await;
             let state = Arc::clone(&sweeper);
-            let removed = api::blocking(move || Ok(state.files.sweep(SystemTime::now()))).await;
+            let removed = state::blocking(move || Ok(state.files.sweep(SystemTime::now()))).await;
             if let Ok(n @ 1..) = removed {
                 tracing::info!("{n} pasta(s) apagada(s) por fim do prazo");
             }
@@ -105,7 +106,7 @@ async fn serve(addr: String) -> Result<(), BoxError> {
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     tracing::info!("servidor em http://{}", listener.local_addr()?);
     let stopping = Arc::clone(&state);
-    axum::serve(listener, api::router(state, hosts))
+    axum::serve(listener, routes::router(state, hosts))
         .with_graceful_shutdown(async move {
             shutdown_signal().await;
             tracing::info!("desligando");
@@ -117,12 +118,13 @@ async fn serve(addr: String) -> Result<(), BoxError> {
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
-    let addr = var("ERC_ADDR", "127.0.0.1:8000");
+    let addr = var("INKCONVERT_ADDR", "127.0.0.1:8000");
     let result = if std::env::args().nth(1).as_deref() == Some("healthcheck") {
         healthcheck(&addr)
     } else {
         use tracing_subscriber::EnvFilter;
-        let filter = EnvFilter::try_from_env("ERC_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+        let filter =
+            EnvFilter::try_from_env("INKCONVERT_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
         tracing_subscriber::fmt()
             .with_env_filter(filter)
             .with_target(false)

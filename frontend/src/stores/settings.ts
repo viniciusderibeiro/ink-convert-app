@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { api } from '../lib/api'
-import { plain, sameJson } from '../lib/format'
+import { api } from '../services/apiClient'
+import { plain, sameJson } from '../utils/json'
 import type {
   AppInfo,
   ConvertOptions,
@@ -10,7 +10,7 @@ import type {
   Preset,
   Settings,
   Theme,
-} from '../lib/types'
+} from '../types/api'
 import { describeError } from '../i18n'
 
 export function defaultOptions(): ConvertOptions {

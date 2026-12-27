@@ -8,7 +8,7 @@ version = "0.2.0"
 edition = "2024"
 license = "MIT"
 rust-version = "1.90"
-authors = ["eReader Convert contributors"]
+authors = ["InkConvert contributors"]
 
 [workspace.lints.rust]
 unsafe_code = "deny"

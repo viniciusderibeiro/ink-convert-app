@@ -5,8 +5,8 @@ use std::io::{Seek, Write};
 
 use zip::write::SimpleFileOptions;
 
+use crate::document::{Align, Block, EncodedImage, FlowDocument, TextBlock};
 use crate::error::{CoreError, Result};
-use crate::model::{Align, Block, EncodedImage, FlowDocument, TextBlock};
 use crate::processing::facsimile;
 
 /// Escapa texto para XHTML.

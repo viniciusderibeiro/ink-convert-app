@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FileInfo, Progress } from '../lib/types'
+import type { FileInfo, Progress } from '../types/api'
 
 const api = vi.hoisted(() => ({
   uploadFile: vi.fn(),
@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
   convert: vi.fn(),
   cancelJob: vi.fn(),
 }))
-vi.mock('../lib/api', () => ({ api }))
+vi.mock('../services/apiClient', () => ({ api }))
 
 import { useQueueStore } from './queue'
 import { useSettingsStore } from './settings'

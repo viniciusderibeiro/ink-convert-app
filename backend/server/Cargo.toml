@@ -1,6 +1,6 @@
 [package]
-name = "ereader-server"
-description = "API HTTP local do eReader Convert"
+name = "inkconvert-server"
+description = "API HTTP local do InkConvert"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ authors.workspace = true
 publish = false
 
 [dependencies]
-ereader-core = { path = "../core" }
+inkconvert-core = { path = "../core" }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
 base64 = "0.22"
 futures-util = { version = "0.3.34", default-features = false }

@@ -1,5 +1,5 @@
-import { api } from '../lib/api'
-import { toCommandError } from '../lib/types'
+import { api } from '../services/apiClient'
+import { toCommandError } from '../types/api'
 import { errorMessage } from '../i18n'
 import { useUiStore } from '../stores/ui'
 

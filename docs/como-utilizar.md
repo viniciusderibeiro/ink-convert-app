@@ -116,6 +116,6 @@ realçados de novo, porque já estão prontos para a tela.
 | Sem conexão com o servidor | Confira se o Docker está aberto e execute `docker compose up -d` |
 | O arquivo não está mais no servidor | O prazo venceu ou o servidor reiniciou; **Tentar de novo** reenvia o arquivo |
 | O arquivo convertido já foi apagado | Converta de novo |
-| Endereço ou origem não autorizados | Acesse por `localhost` ou inclua o nome em [`ERC_ALLOWED_HOSTS`](instalacao.md#ajustar) |
+| Endereço ou origem não autorizados | Acesse por `localhost` ou inclua o nome em [`INKCONVERT_ALLOWED_HOSTS`](instalacao.md#ajustar) |
 | A extensão não corresponde ao conteúdo | O arquivo foi renomeado para outro tipo; use o original |
 | O arquivo é protegido por DRM | Não é possível convertê-lo |

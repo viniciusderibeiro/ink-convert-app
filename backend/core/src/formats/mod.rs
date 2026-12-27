@@ -3,7 +3,7 @@
 
 pub mod bmp;
 pub mod epub;
-pub mod format;
+pub mod file_format;
 pub mod pdf;
 pub mod txt;
 pub mod xtc;

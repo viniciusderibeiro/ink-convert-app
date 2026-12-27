@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const listProfiles = vi.hoisted(() => vi.fn())
-vi.mock('./lib/api', () => ({
+vi.mock('./services/apiClient', () => ({
   api: {
     getSettings: async () => defaultSettings(),
     listProfiles,

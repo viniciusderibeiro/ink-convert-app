@@ -11,9 +11,9 @@ backend/
       conversion/   modelo intermediário, pipeline, opções, perfis e progresso
       processing/   imagem, paginação de texto e OCR
       support/      erros, limites, hash, gravação segura e temporários
-      bin/xconv/    CLI de desenvolvimento
+      bin/inkconvert/  CLI de desenvolvimento
     tests/          testes de integração entre formatos
-  server/           API HTTP: rotas, envios, conversões, armazenamento e proteção de origem
+  server/           API HTTP: rotas, estado, conversões, arquivos enviados, dados em JSON e proteção de origem
   fuzz/             alvos de cargo-fuzz
   Dockerfile        imagem da API e dos testes em Rust
 frontend/
@@ -22,7 +22,9 @@ frontend/
     components/     componentes da interface
     composables/    comportamento compartilhado entre componentes
     stores/         estado (Pinia)
-    lib/            chamadas à API e utilidades
+    services/       cliente da API HTTP
+    types/          tipos trocados com a API
+    utils/          funções puras: nomes de arquivo, bytes, identificadores e JSON
     i18n/           textos
   e2e/              testes de ponta a ponta (Playwright)
   nginx.conf        entrega da interface e repasse de /api
@@ -43,6 +45,20 @@ compose.test.yaml   verificações
 5. O progresso chega ao navegador linha a linha (NDJSON); ao fim, o resultado pode ser baixado.
 
 Não há um conversor para cada par de formatos: um formato novo precisa de um leitor e um escritor.
+
+## Nomes
+
+| O quê | Convenção | Exemplo |
+| --- | --- | --- |
+| Arquivos Rust | `snake_case`, com a responsabilidade no nome | `chapter_detection.rs` |
+| Componentes Vue | `PascalCase`, com duas palavras ou mais (conferido pelo ESLint) | `QueueItemPanel.vue` |
+| Demais arquivos TypeScript | `camelCase` | `apiClient.ts` |
+| Documentação, scripts e recursos | minúsculas com hífen | `device-profiles.json` |
+| Crates, imagens e projetos do Compose | prefixo `inkconvert` | `inkconvert-backend` |
+| Variáveis de ambiente | prefixo `INKCONVERT_` | `INKCONVERT_PORT` |
+
+Cada arquivo tem uma responsabilidade. Se o nome precisar de "e", ou só couber algo genérico como `lib` ou `utils`,
+divida o arquivo.
 
 ## Testes
 

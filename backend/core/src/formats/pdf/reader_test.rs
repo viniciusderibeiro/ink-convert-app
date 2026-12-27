@@ -12,7 +12,7 @@ fn setup() {
 }
 
 fn protected() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/protegido.pdf")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/password-protected.pdf")
 }
 
 fn open_error(path: &Path, password: Option<&str>) -> &'static str {
