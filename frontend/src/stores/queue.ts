@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, markRaw, ref } from 'vue'
 import { api } from '../services/apiClient'
 import { formatFromName, naturalCompare } from '../utils/fileNames'
+import { i18n } from '../i18n'
 import { formatBytes } from '../utils/formatBytes'
 import { uid, uuid } from '../utils/ids'
 import { plain } from '../utils/json'
@@ -135,8 +136,8 @@ export const useQueueStore = defineStore('queue', () => {
     const max = useSettingsStore().settings.limits.maxFileBytes
     const big = item.inputs.find((i) => i.size > max)
     if (big) {
-      const message = `${big.name}: ${formatBytes(big.size)} (máximo: ${formatBytes(max)})`
-      throw { code: 'limit_exceeded', message } satisfies CommandError
+      const message = i18n.global.t('errors.file_too_big', { name: big.name, size: formatBytes(big.size), max: formatBytes(max) })
+      throw { code: 'limit_exceeded', message, local: true } satisfies CommandError
     }
     let sent = 0
     for (const input of [...item.inputs]) {

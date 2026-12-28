@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import DropZone from './DropZone.vue'
-import { mountApp } from '../test/helpers'
+import { freshPinia, mountApp } from '../test/helpers'
 
 describe('DropZone', () => {
+  beforeEach(freshPinia)
+
   it('asks for files on click and reacts to dragging', async () => {
     const w = mountApp(DropZone)
     expect(w.text()).toContain('Anexar os arquivos aqui')

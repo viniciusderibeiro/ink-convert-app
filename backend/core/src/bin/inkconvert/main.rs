@@ -10,12 +10,13 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use inkconvert_core::device_profile::default_profiles;
+use inkconvert_core::device_catalog::default_profiles;
+use inkconvert_core::device_profile::DEFAULT_DEVICE;
 use inkconvert_core::imaging::{Depth, DitherAlgorithm, Orientation, Split};
 use inkconvert_core::output_files::ConflictPolicy;
 use inkconvert_core::pipeline::{self, ConvertRequest, ScreenPlan};
 use inkconvert_core::progress::{CancelToken, Progress};
-use inkconvert_core::{ConvertOptions, Format, Limits};
+use inkconvert_core::{Format, Limits};
 
 const HELP: &str = "uso: inkconvert <entradas...> [--to pdf|xtc|xtch|epub|txt|bmp] [--out PASTA] \
 [--name NOME] [--profile ID] [--orientation portrait|landscape|auto] [--no-crop] [--split 1|2|3] [--no-enhance] \
@@ -39,12 +40,22 @@ fn parse<T: std::str::FromStr>(v: Option<String>, name: &str) -> Result<T, Strin
         .map_err(|_| format!("valor inválido para {name}"))
 }
 
-fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
+    // O aparelho vem primeiro: as demais opções partem do que ele recomenda.
+    let args: Vec<String> = args.collect();
+    let profile_id = match args.iter().position(|a| a == "--profile") {
+        Some(at) => parse(args.get(at + 1).cloned(), "--profile")?,
+        None => DEFAULT_DEVICE.to_string(),
+    };
+    let profile = default_profiles()
+        .find(&profile_id)
+        .ok_or("perfil desconhecido")?
+        .clone();
+    let mut args = args.into_iter();
     let mut inputs = Vec::new();
-    let mut opts = ConvertOptions::default();
+    let mut opts = profile.recommended_options().map_err(|e| e.to_string())?;
     let mut out_dir = None;
     let mut name = None;
-    let mut profile_id = "xteink-x4-classic".to_string();
     let mut conflict = ConflictPolicy::Rename;
     let mut password = None;
     let mut inspect = false;
@@ -63,7 +74,9 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             }
             "--out" => out_dir = Some(PathBuf::from(parse::<String>(args.next(), "--out")?)),
             "--name" => name = Some(parse::<String>(args.next(), "--name")?),
-            "--profile" => profile_id = parse(args.next(), "--profile")?,
+            "--profile" => {
+                args.next();
+            }
             "--orientation" => {
                 opts.image.orientation =
                     match parse::<String>(args.next(), "--orientation")?.as_str() {
@@ -142,11 +155,6 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         return Err(HELP.into());
     }
     let limits = Limits::default();
-    let profiles = default_profiles();
-    let profile = profiles
-        .find(&profile_id)
-        .ok_or("perfil desconhecido")?
-        .clone();
 
     if inspect {
         for p in &inputs {

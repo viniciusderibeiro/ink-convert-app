@@ -8,7 +8,7 @@ import ViewHeader from '../components/ViewHeader.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useHistoryStore } from '../stores/history'
 import { formatBytes } from '../utils/formatBytes'
-import { errorMessage } from '../i18n'
+import { currentLocale, describeError } from '../i18n'
 import { useDownload } from '../composables/useDownload'
 
 const history = useHistoryStore()
@@ -28,7 +28,7 @@ const virtualizer = useVirtualizer(
   })),
 )
 
-const dateFmt = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+const dateFmt = computed(() => new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'short', timeStyle: 'short' }))
 const statusIcon = { success: CircleCheck, error: CircleAlert, cancelled: CircleSlash }
 </script>
 
@@ -86,9 +86,9 @@ const statusIcon = { success: CircleCheck, error: CircleAlert, cancelled: Circle
                   >{{ t('outputs.files', e.outputs.length) }}</button>
                   · {{ formatBytes(e.outputs.reduce((s, o) => s + o.bytes, 0)) }}
                   · {{ t('common.pages', e.pages) }}
-                  · {{ t('history.elapsed', { s: (e.elapsedMs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }) }}
+                  · {{ t('history.elapsed', { s: (e.elapsedMs / 1000).toLocaleString(currentLocale(), { maximumFractionDigits: 1 }) }) }}
                 </template>
-                <template v-else-if="e.error">{{ errorMessage(e.error.code) }} {{ e.error.message }}</template>
+                <template v-else-if="e.error">{{ describeError(e.error) }}</template>
               </div>
               <div v-if="e.outputs[0]" class="truncate font-mono text-xs text-soft" :title="e.outputs.map((o) => `${o.name}  ${o.sha256}`).join('\n')">
                 {{ t('history.hash') }} {{ e.outputs[0].sha256 }}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { warningText } from '../i18n'
 import { Plus, RotateCcw, TriangleAlert } from '@lucide/vue'
 import SegmentedField from './fields/SegmentedField.vue'
 import SelectField from './fields/SelectField.vue'
@@ -79,7 +80,7 @@ const targetModel = computed({
 })
 const profileModel = computed({
   get: () => settings.settings.profileId,
-  set: (v: string) => settings.setProfile(v),
+  set: (v: string) => settings.chooseProfile(v),
 })
 
 // Avisos antes de converter (OCR, perdas de cor e de layout).
@@ -193,7 +194,7 @@ const presetModel = computed({
         <div v-if="warnings.length" class="notice flex flex-col gap-2" role="note">
           <span class="flex items-center gap-2 font-semibold"><TriangleAlert :size="16" /> {{ t('options.warnings') }}</span>
           <ul class="flex flex-col gap-1">
-            <li v-for="w in warnings" :key="w.code" class="text-xs">{{ w.message }}</li>
+            <li v-for="w in warnings" :key="w.code" class="text-xs">{{ warningText(w) }}</li>
           </ul>
         </div>
 

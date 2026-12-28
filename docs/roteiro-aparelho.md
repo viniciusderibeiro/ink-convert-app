@@ -22,7 +22,7 @@ Execute antes de cada versão. Anote o modelo (Classic/Pro), a versão do firmwa
 | 7 | Capa | A primeira página do XTC de EPUB é a capa |
 | 8 | PDF | Abre e pagina; texto legível |
 | 9 | Legibilidade | Texto nítido sem serrilhado excessivo; teste com e sem dithering |
-| 10 | X4 Pro | Confirmar a resolução real; se diferente de 480 × 800, atualizar `profiles.json` |
+| 10 | X4 Pro | Confirmar a resolução real; se diferente de 480 × 800, corrigir `assets/devices/xteink.json` |
 
 ## Registro
 | Data | Modelo | Firmware | Itens com falha | Observações |

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { api } from '../services/apiClient'
+import { optionsForDevice, recommendedOptions } from '../utils/deviceOptions'
 import { plain, sameJson } from '../utils/json'
 import type {
   AppInfo,
@@ -12,7 +13,8 @@ import type {
   Theme,
 } from '../types/api'
 import { TARGET_FORMATS } from '../types/api'
-import { describeError } from '../i18n'
+import { describeError, setLocale } from '../i18n'
+import { DEFAULT_LOCALE } from '../i18n/locales'
 
 export function defaultOptions(): ConvertOptions {
   return {
@@ -61,7 +63,8 @@ export function defaultSettings(): Settings {
       maxArchiveEntries: 20000,
       maxCompressionRatio: 200,
     },
-    locale: 'pt-BR',
+    locale: DEFAULT_LOCALE,
+    shortcuts: {},
   }
 }
 
@@ -102,6 +105,7 @@ export const useSettingsStore = defineStore('settings', () => {
         api.listPresets(),
       ])
       settings.value = s
+      await setLocale(s.locale)
       profiles.value = p.profiles
       presets.value = pr
       // Preferências antigas podem trazer um formato que saiu da lista.
@@ -157,6 +161,17 @@ export const useSettingsStore = defineStore('settings', () => {
     scheduleSave(0)
   }
 
+  async function chooseLocale(code: string) {
+    try {
+      await setLocale(code)
+      settings.value.locale = code
+      scheduleSave(0)
+    } catch (e) {
+      // O idioma é baixado do servidor; sem ele, o atual continua.
+      loadError.value = describeError(e)
+    }
+  }
+
   function setTarget(format: Format) {
     settings.value.options.target = format
   }
@@ -169,10 +184,19 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
+  /** Escolha feita pela pessoa: o aparelho novo traz as opções que recomenda. */
+  function chooseProfile(id: string) {
+    const next = profiles.value.find((p) => p.id === id)
+    settings.value.options = optionsForDevice(settings.value.options, defaultOptions(), profile.value, next)
+    setProfile(id)
+  }
+
   /** Volta tudo o que está no painel de opções ao recomendado. Os presets salvos continuam. */
   function resetOptions() {
-    settings.value.options = defaultOptions()
     setProfile(defaultSettings().profileId)
+    settings.value.options = recommendedOptions(defaultOptions(), profile.value)
+    // O formato padrão do aplicativo pode não existir neste aparelho.
+    setProfile(settings.value.profileId)
   }
 
   async function savePreset(name: string) {
@@ -220,8 +244,10 @@ export const useSettingsStore = defineStore('settings', () => {
     save,
     scheduleSave,
     setTheme,
+    chooseLocale,
     setTarget,
     setProfile,
+    chooseProfile,
     resetOptions,
     savePreset,
     applyPreset,

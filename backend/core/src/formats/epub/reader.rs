@@ -16,8 +16,9 @@ use quick_xml::events::Event;
 use quick_xml::{Reader, XmlVersion};
 use zip::ZipArchive;
 
-use super::xhtml;
-use crate::document::{Block, EncodedImage, FlowDocument, Metadata};
+use super::{toc, xhtml};
+use crate::conversion::metadata::{parse_date, parse_isbn};
+use crate::document::{Block, EncodedImage, FlowDocument, Metadata, Series};
 use crate::error::{CoreError, Result};
 use crate::limits::Limits;
 use crate::pipeline::Warning;
@@ -164,9 +165,14 @@ struct Opf {
     manifest: HashMap<String, ManifestItem>,
     spine: Vec<(String, bool)>,
     cover_id: Option<String>,
+    /// Série gravada pelo Calibre.
+    series: Series,
+    /// Coleção do EPUB 3 e a referência usada pelos dados que a completam.
+    collection: Series,
+    collection_ref: Option<String>,
 }
 
-fn attr_value(e: &quick_xml::events::BytesStart<'_>, name: &str) -> Option<String> {
+pub(super) fn attr_value(e: &quick_xml::events::BytesStart<'_>, name: &str) -> Option<String> {
     e.attributes().with_checks(false).flatten().find_map(|a| {
         (a.key.local_name().as_ref() == name)
             .then(|| {
@@ -191,42 +197,125 @@ fn parse_container(xml: &str) -> Option<String> {
     }
 }
 
+/// Elemento de metadados sendo lido.
+#[derive(Default)]
+struct Field {
+    /// Nome do elemento ou, em `<meta property="…">`, a propriedade.
+    name: String,
+    id: Option<String>,
+    refines: Option<String>,
+    scheme: Option<String>,
+    event: Option<String>,
+}
+
+impl Field {
+    fn new(e: &quick_xml::events::BytesStart<'_>) -> Self {
+        Self {
+            name: attr_value(e, "property").unwrap_or_else(|| e.local_name().as_ref().to_string()),
+            id: attr_value(e, "id"),
+            refines: attr_value(e, "refines"),
+            scheme: attr_value(e, "scheme"),
+            event: attr_value(e, "event"),
+        }
+    }
+}
+
+/// Posição na série sem casas decimais inúteis ("1.0" → "1").
+fn series_position(value: &str) -> Option<String> {
+    let n: f64 = value.trim().parse().ok()?;
+    (n.is_finite() && n >= 0.0).then(|| n.to_string())
+}
+
+impl Opf {
+    /// Elementos descritos só pelos atributos.
+    fn element(&mut self, e: &quick_xml::events::BytesStart<'_>) {
+        match e.local_name().as_ref() {
+            "item" => {
+                if let (Some(id), Some(href)) = (attr_value(e, "id"), attr_value(e, "href")) {
+                    self.manifest.insert(
+                        id,
+                        ManifestItem {
+                            href,
+                            media_type: attr_value(e, "media-type").unwrap_or_default(),
+                            properties: attr_value(e, "properties").unwrap_or_default(),
+                        },
+                    );
+                }
+            }
+            "itemref" => {
+                if let Some(id) = attr_value(e, "idref") {
+                    let linear = attr_value(e, "linear").is_none_or(|l| l != "no");
+                    self.spine.push((id, linear));
+                }
+            }
+            "meta" => {
+                let content = attr_value(e, "content").filter(|c| !c.trim().is_empty());
+                let (Some(name), Some(content)) = (attr_value(e, "name"), content) else {
+                    return;
+                };
+                match name.as_str() {
+                    "cover" => self.cover_id = Some(content),
+                    "calibre:series" => self.series.name = content.trim().into(),
+                    "calibre:series_index" => self.series.position = series_position(&content),
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn text(&mut self, field: &Field, value: String) {
+        let m = &mut self.metadata;
+        match field.name.as_str() {
+            "title" if m.title.is_none() => m.title = Some(value),
+            "creator" => m.authors.push(value),
+            "language" if m.language.is_none() => m.language = Some(value),
+            "publisher" if m.publisher.is_none() => m.publisher = Some(value),
+            "description" if m.description.is_none() => m.description = Some(value),
+            "subject" => m.subjects.push(value),
+            // EPUB 2: a data pode ser a da conversão ou a da última mudança.
+            "date" if m.published.is_none() => {
+                if field.event.as_deref().is_none_or(|e| e == "publication") {
+                    m.published = parse_date(&value);
+                }
+            }
+            "identifier" if m.isbn.is_none() => {
+                let marked = field
+                    .scheme
+                    .as_deref()
+                    .is_some_and(|s| s.eq_ignore_ascii_case("isbn"));
+                m.isbn = parse_isbn(&value).or_else(|| {
+                    marked
+                        .then(|| parse_isbn(&format!("isbn:{value}")))
+                        .flatten()
+                });
+            }
+            "belongs-to-collection" if self.collection.name.is_empty() => {
+                self.collection.name = value;
+                self.collection_ref = field.id.as_ref().map(|id| format!("#{id}"));
+            }
+            "group-position" if field.refines.is_some() && field.refines == self.collection_ref => {
+                self.collection.position = series_position(&value);
+            }
+            _ => {}
+        }
+    }
+}
+
 fn parse_opf(xml: &str) -> Opf {
     let mut opf = Opf::default();
     let mut r = Reader::from_str(xml);
     r.config_mut().trim_text(false);
-    let mut current: Option<String> = None;
+    let mut current: Option<Field> = None;
     let mut text = String::new();
     while let Ok(ev) = r.read_event() {
         match ev {
             Event::Start(e) => {
-                current = Some(e.local_name().as_ref().to_string());
+                opf.element(&e);
+                current = Some(Field::new(&e));
                 text.clear();
             }
-            Event::Empty(e) => match e.local_name().as_ref() {
-                "item" => {
-                    if let (Some(id), Some(href)) = (attr_value(&e, "id"), attr_value(&e, "href")) {
-                        opf.manifest.insert(
-                            id,
-                            ManifestItem {
-                                href,
-                                media_type: attr_value(&e, "media-type").unwrap_or_default(),
-                                properties: attr_value(&e, "properties").unwrap_or_default(),
-                            },
-                        );
-                    }
-                }
-                "itemref" => {
-                    if let Some(id) = attr_value(&e, "idref") {
-                        let linear = attr_value(&e, "linear").is_none_or(|l| l != "no");
-                        opf.spine.push((id, linear));
-                    }
-                }
-                "meta" if attr_value(&e, "name").as_deref() == Some("cover") => {
-                    opf.cover_id = attr_value(&e, "content");
-                }
-                _ => {}
-            },
+            Event::Empty(e) => opf.element(&e),
             Event::Text(t) => text.push_str(&t.xml10_content()),
             Event::GeneralRef(g) => {
                 if let Ok(Some(c)) = g.resolve_char_ref() {
@@ -237,27 +326,50 @@ fn parse_opf(xml: &str) -> Opf {
             }
             Event::End(_) => {
                 let value = text.trim().to_string();
-                if !value.is_empty() {
-                    let m = &mut opf.metadata;
-                    match current.as_deref() {
-                        Some("title") if m.title.is_none() => m.title = Some(value),
-                        Some("creator") => m.authors.push(value),
-                        Some("language") if m.language.is_none() => m.language = Some(value),
-                        Some("publisher") if m.publisher.is_none() => m.publisher = Some(value),
-                        Some("description") if m.description.is_none() => {
-                            m.description = Some(value)
-                        }
-                        _ => {}
-                    }
+                if let Some(field) = current.take()
+                    && !value.is_empty()
+                {
+                    opf.text(&field, value);
                 }
-                current = None;
                 text.clear();
             }
             Event::Eof => break,
             _ => {}
         }
     }
+    opf.metadata.series = [&opf.collection, &opf.series]
+        .into_iter()
+        .find(|s| !s.name.is_empty())
+        .cloned();
     opf
+}
+
+/// Títulos do sumário por arquivo do pacote. O sumário é opcional: se faltar ou estiver danificado,
+/// valem só os títulos marcados no texto.
+fn toc_titles<R: Read + Seek>(
+    pkg: &mut Package<R>,
+    opf: &Opf,
+    opf_path: &str,
+) -> HashMap<String, Vec<String>> {
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    let is_nav = |i: &&ManifestItem| i.properties.split_whitespace().any(|p| p == "nav");
+    let item = opf.manifest.values().find(is_nav).or_else(|| {
+        opf.manifest
+            .values()
+            .find(|i| i.media_type == "application/x-dtbncx+xml")
+    });
+    let Some(path) = item.and_then(|i| resolve_href(opf_path, &i.href)) else {
+        return out;
+    };
+    let Ok(xml) = pkg.read_text(&path) else {
+        return out;
+    };
+    for (href, title) in toc::parse(&xml) {
+        if let Some(file) = resolve_href(&path, &href) {
+            out.entry(file).or_default().push(title);
+        }
+    }
+    out
 }
 
 fn check_drm<R: Read + Seek>(pkg: &mut Package<R>) -> Result<()> {
@@ -323,7 +435,9 @@ fn load_image<R: Read + Seek>(
 /// Lê um EPUB validado como documento refluível.
 pub fn read(path: &Path, limits: &Limits) -> Result<(FlowDocument, Vec<Warning>)> {
     limits.check_file_size(std::fs::metadata(path)?.len())?;
-    read_from(BufReader::new(File::open(path)?), limits)
+    let (mut doc, warnings) = read_from(BufReader::new(File::open(path)?), limits)?;
+    doc.metadata = std::mem::take(&mut doc.metadata).named_after(path);
+    Ok((doc, warnings))
 }
 
 pub fn read_from<R: Read + Seek>(
@@ -369,6 +483,7 @@ pub fn read_from<R: Read + Seek>(
         doc.cover = load_image(&mut pkg, &h, limits);
     }
 
+    let titles = toc_titles(&mut pkg, &opf, &opf_path);
     let mut first = true;
     for (idref, linear) in &opf.spine {
         if !linear {
@@ -400,6 +515,7 @@ pub fn read_from<R: Read + Seek>(
         }
         first = false;
 
+        let start = doc.blocks.len();
         // Intercala as imagens nas posições em que aparecem.
         let mut images = parsed.images.into_iter().peekable();
         for (i, block) in parsed.blocks.into_iter().enumerate() {
@@ -429,30 +545,35 @@ pub fn read_from<R: Read + Seek>(
                 &mut skipped_images,
             );
         }
+        if let Some(titles) = titles.get(&file) {
+            let blocks = doc.blocks.split_off(start);
+            doc.blocks.extend(toc::mark_chapters(blocks, titles));
+        }
     }
 
     if !doc.has_text() && doc.image_count() == 0 {
         return Err(CoreError::corrupt("EPUB sem texto legível"));
     }
     if scripts {
-        warnings.push(Warning {
-            code: "scripts_ignored".into(),
-            message: "O EPUB contém scripts; eles foram ignorados e não foram executados.".into(),
-        });
+        warnings.push(Warning::new(
+            "scripts_ignored",
+            "O EPUB contém scripts; eles foram ignorados e não foram executados.",
+        ));
     }
     if external {
-        warnings.push(Warning {
-            code: "external_ignored".into(),
-            message: "Links e recursos externos do EPUB foram ignorados.".into(),
-        });
+        warnings.push(Warning::new(
+            "external_ignored",
+            "Links e recursos externos do EPUB foram ignorados.",
+        ));
     }
     if skipped_images > 0 {
-        warnings.push(Warning {
-            code: "images_skipped".into(),
-            message: format!(
+        warnings.push(Warning::counted(
+            "images_skipped",
+            skipped_images,
+            format!(
                 "{skipped_images} imagem(ns) não suportada(s) ou grande(s) demais foram omitidas."
             ),
-        });
+        ));
     }
     Ok((doc, warnings))
 }

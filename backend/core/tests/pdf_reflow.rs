@@ -28,8 +28,7 @@ fn a5() -> DeviceProfile {
         ppi: 72,
         formats: Format::ALL.to_vec(),
         default_format: Format::Pdf,
-        confirmed: true,
-        notes: None,
+        ..inkconvert_core::device_profile::x4_classic()
     }
 }
 

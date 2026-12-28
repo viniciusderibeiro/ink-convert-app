@@ -1,0 +1,15 @@
+{
+	"common": {
+		"ppi": 217,
+		"formats": ["xtc", "xtch", "pdf", "epub", "txt"],
+		"defaultFormat": "epub"
+	},
+	"models": [
+		{
+			"id": "xteink-x4-classic",
+			"name": "Xteink X4",
+			"width": 480,
+			"height": 800
+		}
+	]
+}

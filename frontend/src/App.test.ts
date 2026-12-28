@@ -13,7 +13,7 @@ vi.mock('./services/apiClient', () => ({
 }))
 
 import App from './App.vue'
-import { defaultSettings } from './stores/settings'
+import { defaultSettings, useSettingsStore } from './stores/settings'
 import { useQueueStore } from './stores/queue'
 import { useUiStore } from './stores/ui'
 import { freshPinia, mountApp, profile, queueItem } from './test/helpers'
@@ -66,16 +66,32 @@ describe('App', () => {
     const w = mountApp(App)
     await vi.waitFor(() => expect(w.text()).toContain('Anexar os arquivos aqui'))
 
-    key({ code: 'Digit2', key: '2', altKey: true })
+    key({ code: 'Digit2', key: '"', altKey: true, shiftKey: true })
     expect(ui.view).toBe('history')
+    key({ code: 'KeyI', key: 'i', ctrlKey: true })
+    expect(ui.paletteOpen).toBe(true)
+    key({ code: 'KeyI', key: 'i', ctrlKey: true })
+    expect(ui.paletteOpen).toBe(false)
+    // Livres para o navegador: imprimir e ferramentas do desenvolvedor.
+    expect(key({ code: 'KeyP', key: 'p', ctrlKey: true })).toBe(true)
+    expect(key({ code: 'KeyI', key: 'I', ctrlKey: true, shiftKey: true })).toBe(true)
+    expect(ui.paletteOpen).toBe(false)
     key({ code: 'Digit1', key: '1', ctrlKey: true })
     expect(ui.view).toBe('history')
 
-    key({ key: 'Enter', ctrlKey: true })
+    // Sem nada a converter, o navegador também não recebe a combinação.
+    expect(key({ key: 'Enter', ctrlKey: true })).toBe(false)
     expect(convertAll).not.toHaveBeenCalled()
     queue.items = [queueItem()]
     key({ key: 'Enter', ctrlKey: true })
     expect(convertAll).toHaveBeenCalledOnce()
+
+    useSettingsStore().settings.shortcuts = { goHistory: '', goSettings: 'Ctrl+Alt+S' }
+    ui.go('convert')
+    key({ code: 'Digit2', key: '2', altKey: true, shiftKey: true })
+    expect(ui.view).toBe('convert')
+    key({ code: 'KeyS', key: 's', altKey: true, ctrlKey: true })
+    expect(ui.view).toBe('settings')
     w.unmount()
   })
 

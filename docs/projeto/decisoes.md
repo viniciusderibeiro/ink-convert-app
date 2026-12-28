@@ -588,3 +588,46 @@ aplicativo desktop é removido (continua no histórico do git, até o commit `e5
 - `e2e` nos contêineres: 64 passando (32 no Chromium e 32 no Firefox): 7 origens × 5 destinos, cada opção do painel, fluxos
   de uso e pedidos inválidos.
 - Escala: o tempo cresce de forma linear com o tamanho, em cerca de 14 ms por página de texto (até 1.658 páginas).
+
+## 2026-12-28 — Etapa 13 (metadados e aparelhos)
+
+- **D-M1 — Nenhum livro sem nome.** Todo leitor termina em `Metadata::named_after`, que descarta valores vazios de
+  sentido ("Sem título", "Untitled", "Microsoft Word - …", autor "Unknown") e usa o nome do arquivo como título.
+- **D-M2 — O que cada formato guarda.** EPUB: tudo, com a série também na forma do Calibre. PDF: título, autor,
+  descrição, assuntos e idioma. XTC/XTCH: título, autor, editora e idioma, que são os campos do formato, e a primeira
+  página como capa.
+- **D-M3 — Capítulos sem marcação.** No TXT e no OCR, valem linhas como "Capítulo 3: Funções"; três ou mais seguidas são
+  um sumário impresso. No EPUB, um parágrafo igual a uma entrada do sumário vira título. Nada é acrescentado ao texto.
+- **D-M4 — Aparelhos são dados.** Um JSON por marca em `assets/devices/`, embutido no programa e conferido por testes.
+  JSON em vez de código ou banco de dados: são poucos registros, que mudam junto com o programa. Ver
+  `docs/dispositivos.md`.
+- **D-M5 — `profiles.json` só com as diferenças.** O servidor gravava nele uma cópia de todos os aparelhos, e os novos
+  nunca apareceriam para quem já usava o aplicativo. As cópias iguais às embutidas saem ao abrir; o que o usuário mudou
+  fica.
+
+### Verificação
+- Backend: `cargo fmt`, Clippy e 237 testes, com os EPUBs conferidos pelo EPUBCheck. Frontend: ESLint, tipos, 105 testes e
+  build.
+- `e2e` nos contêineres: 64 passando (32 no Chromium e 32 no Firefox).
+- Um `profiles.json` da versão anterior foi migrado no aplicativo em execução. Kindle e Kobo foram testados só com perfis
+  de exemplo, não em aparelhos.
+
+## 2026-12-28 — Etapa 14 (atalhos, idiomas e licenças)
+
+- **D-A20 — Atalhos.** A paleta abre com `Ctrl+I`. As demais funções usam `Alt+Shift` ou `Ctrl+Enter`, livres no Chrome, no
+  Edge e no Firefox; `Ctrl+O` e `Alt+1…3` saíram por já terem uso neles. Fontes: ajuda do
+  [Chrome](https://support.google.com/chrome/answer/157179), ajuda do Edge e `browser-sets.inc.xhtml` do Firefox. A pessoa
+  muda ou retira cada um; `settings.json` guarda só as diferenças (`shortcuts`). As combinações que o navegador não
+  entrega à página (`Ctrl+T`) são recusadas.
+- **D-A21 — Idiomas.** Um arquivo por idioma, carregado sob demanda e conferido pelos tipos. O servidor não traduz: manda o
+  código e a quantidade, e a interface escolhe o texto. `colors_lost` virou três códigos, um por texto.
+- **D-A22 — Licenças.** Todas as tecnologias permitem o uso atual; nada precisa ser baixado à parte. Faltavam os avisos de
+  copyright nas imagens, agora gerados no build. Se PDFium ou Tesseract faltar, Configurações diz o que deixa de funcionar
+  e oferece o site oficial, sem bloquear o resto.
+- **D-A23 — Uma pasta `assets`.** Fica na raiz, porque o servidor e a interface a usam. O contexto do Docker da interface
+  passa a ser a raiz do projeto.
+
+### Verificação
+- Backend: `cargo fmt`, Clippy e 238 testes. Frontend: ESLint, tipos, 117 testes e build.
+- `e2e` nos contêineres: 68 passando (34 no Chromium e 34 no Firefox).
+- `compose.dev.yaml` teve só a sintaxe conferida; o ambiente de desenvolvimento não foi aberto com ele.

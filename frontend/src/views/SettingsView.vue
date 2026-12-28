@@ -3,11 +3,15 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Trash2 } from '@lucide/vue'
 import NumberField from '../components/fields/NumberField.vue'
+import SelectField from '../components/fields/SelectField.vue'
+import ShortcutSettings from '../components/ShortcutSettings.vue'
+import TechnologyList from '../components/TechnologyList.vue'
 import SegmentedField from '../components/fields/SegmentedField.vue'
 import ViewHeader from '../components/ViewHeader.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useSettingsStore } from '../stores/settings'
 import { useUiStore } from '../stores/ui'
+import { LOCALES } from '../i18n/locales'
 import type { Theme } from '../types/api'
 
 const store = useSettingsStore()
@@ -17,6 +21,10 @@ const s = computed(() => store.settings)
 
 const themeModel = computed({ get: () => s.value.theme, set: (v: Theme) => store.setTheme(v) })
 const themeOptions = computed(() => (['light', 'dark', 'system'] as Theme[]).map((v) => ({ value: v, label: t(`settings.themes.${v}`) })))
+
+/** O seletor aparece quando houver mais de um idioma. */
+const languages = Object.entries(LOCALES).map(([value, { name }]) => ({ value, label: name }))
+const language = computed({ get: () => s.value.locale, set: (v: string) => void store.chooseLocale(v) })
 
 const MB = 1024 * 1024
 const maxFileMb = computed({
@@ -42,6 +50,7 @@ async function save() {
 
         <section class="flex flex-col gap-4">
           <h2 class="section-title">{{ t('settings.appearance') }}</h2>
+          <SelectField v-if="languages.length > 1" v-model="language" class="w-64" :options="languages" :label="t('settings.language')" />
           <SegmentedField v-model="themeModel" :options="themeOptions" :label="t('settings.theme')" />
         </section>
 
@@ -72,14 +81,13 @@ async function save() {
           </ul>
         </section>
 
+        <ShortcutSettings />
+        <TechnologyList v-if="store.info" :info="store.info" />
+
         <section class="flex flex-col gap-4 border-t border-mist pt-6">
           <h2 class="section-title">{{ t('settings.about') }}</h2>
           <dl v-if="store.info" class="grid grid-cols-[200px_1fr] gap-y-2">
             <dt class="text-soft">{{ t('settings.version') }}</dt><dd>{{ store.info.version }}</dd>
-            <dt class="text-soft">{{ t('settings.pdfium') }}</dt>
-            <dd :class="!store.info.pdfium && 'font-semibold'">{{ store.info.pdfium ? t('settings.available') : t('settings.unavailable') }}</dd>
-            <dt class="text-soft">{{ t('settings.tesseract') }}</dt>
-            <dd :class="!store.info.ocr && 'font-semibold'">{{ store.info.ocr ? t('settings.available') : t('settings.unavailable') }}</dd>
             <dt class="text-soft">{{ t('settings.retention') }}</dt><dd>{{ t('settings.retentionValue', { hours: store.info.retentionHours }) }}</dd>
           </dl>
         </section>

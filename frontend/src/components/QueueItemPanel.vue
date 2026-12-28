@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowDown, ArrowUp, Copy, Download, FileArchive, Lock, Ungroup } from '@lucide/vue'
 import type { QueueItem } from '../stores/queue'
 import { useQueueStore } from '../stores/queue'
-import { errorMessage } from '../i18n'
+import { errorDetail, errorMessage, warningText } from '../i18n'
 import { formatBytes } from '../utils/formatBytes'
 import { useDownload } from '../composables/useDownload'
 
@@ -54,7 +54,7 @@ async function copy(text: string) {
     <!-- Erro -->
     <div v-if="item.error && item.status !== 'needsPassword'" class="notice" role="alert">
       <p class="font-semibold">{{ errorMessage(item.error.code) }}</p>
-      <p class="hint break-words">{{ item.error.message }}</p>
+      <p class="hint break-words">{{ errorDetail(item.error) }}</p>
     </div>
 
     <!-- Ordem dos BMPs combinados -->
@@ -106,7 +106,7 @@ async function copy(text: string) {
         <li v-if="item.report.outputs.length > 5" class="hint">+{{ item.report.outputs.length - 5 }}</li>
       </ul>
       <ul v-if="item.report.warnings.length" class="mt-1 flex flex-col gap-1">
-        <li v-for="w in item.report.warnings" :key="w.code" class="text-xs">• {{ w.message }}</li>
+        <li v-for="w in item.report.warnings" :key="w.code" class="text-xs">• {{ warningText(w) }}</li>
       </ul>
     </div>
   </section>

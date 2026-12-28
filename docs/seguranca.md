@@ -41,7 +41,7 @@ Tudo fica no volume `data` do Docker:
 | --- | --- | --- |
 | `settings.json` | Preferências | Até você apagar |
 | `presets.json` | Opções de conversão salvas | Até você apagar |
-| `profiles.json` | Aparelhos; edite para incluir outros | Até você apagar |
+| `profiles.json` | Opcional: aparelhos que você mudou ou incluiu (ver [Aparelhos](dispositivos.md)) | Até você apagar |
 | `history.json` | Nomes, data, resultado e SHA-256 | Até **Limpar histórico** ou o limite de itens |
 | `files/uploads` | **Cópia dos arquivos enviados** | Ao sair da fila, ao reiniciar ou em 24 horas |
 | `files/outputs` | **Arquivos convertidos** | **Limpar histórico** ou 24 horas |

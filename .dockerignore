@@ -4,6 +4,7 @@
 !backend
 !frontend
 !scripts
+!LICENSE
 **/target
 **/node_modules
 **/dist

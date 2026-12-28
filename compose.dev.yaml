@@ -30,7 +30,8 @@ services:
     container_name: inkconvert-dev-frontend
     platform: linux/amd64
     build:
-      context: frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       target: deps
     init: true
     command: npm run dev -- --host 0.0.0.0
@@ -38,9 +39,10 @@ services:
       INKCONVERT_API_URL: http://backend:8000
       INKCONVERT_POLLING: "1"
     volumes:
-      - ./frontend:/app
+      - ./frontend:/workspace/frontend
+      - ./assets:/workspace/assets:ro
       # As dependências do Linux ficam na imagem, separadas das instaladas no computador.
-      - /app/node_modules
+      - /workspace/frontend/node_modules
     ports:
       - "127.0.0.1:5173:5173"
 

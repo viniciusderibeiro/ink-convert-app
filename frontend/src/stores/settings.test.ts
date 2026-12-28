@@ -85,4 +85,24 @@ describe('settings store', () => {
     expect(s.settings.options.target).toBe('pdf')
     expect(s.allowedFormats).toEqual(['pdf', 'epub'])
   })
+
+  it('applies recommendations when the person picks a device, not when settings or presets load', async () => {
+    const saved = defaultSettings()
+    saved.profileId = 'k'
+    const kindle = { ...profile, id: 'k', options: { text: { fontSize: 11 } } }
+    api.getSettings.mockResolvedValue(saved)
+    api.listProfiles.mockResolvedValue({ version: 2, profiles: [profile, kindle] })
+    api.listPresets.mockResolvedValue([])
+    api.appInfo.mockResolvedValue(null)
+    const s = useSettingsStore()
+    await s.load()
+    expect(s.settings.options.text.fontSize).toBe(9)
+    s.chooseProfile(profile.id)
+    s.chooseProfile('k')
+    expect(s.settings.options.text.fontSize).toBe(11)
+    s.applyPreset({ id: 'p', name: 'P', profileId: 'k', options: defaultSettings().options })
+    expect(s.settings.options.text.fontSize).toBe(9)
+    s.resetOptions()
+    expect(s.settings).toMatchObject({ profileId: profile.id, options: defaultSettings().options })
+  })
 })

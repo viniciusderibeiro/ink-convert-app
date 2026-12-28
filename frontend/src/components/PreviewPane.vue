@@ -7,7 +7,7 @@ import StateMessage from './StateMessage.vue'
 import { api } from '../services/apiClient'
 import { plain } from '../utils/json'
 import { toCommandError, type CommandError, type PreviewResult } from '../types/api'
-import { errorMessage } from '../i18n'
+import { describeError } from '../i18n'
 import { useQueueStore } from '../stores/queue'
 import { useSettingsStore } from '../stores/settings'
 
@@ -153,7 +153,7 @@ function syncScroll(from: HTMLElement | null, to: HTMLElement | null) {
     </header>
     <div class="min-h-0 flex-1">
       <StateMessage v-if="!item || !previewable" kind="empty" :title="t('preview.empty')" />
-      <StateMessage v-else-if="error" kind="error" :title="t('preview.error')" :hint="`${errorMessage(error.code)} ${error.message}`" />
+      <StateMessage v-else-if="error" kind="error" :title="t('preview.error')" :hint="describeError(error)" />
       <StateMessage v-else-if="!result" kind="loading" :title="t('preview.loading')" />
       <div v-else class="preview-area flex h-full justify-center gap-6 px-4 pt-2 pb-4" :aria-busy="loading">
         <figure class="flex flex-col items-start gap-2">

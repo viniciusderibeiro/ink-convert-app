@@ -5,7 +5,7 @@ use std::io::{Seek, Write};
 
 use zip::write::SimpleFileOptions;
 
-use crate::document::{Align, Block, EncodedImage, FlowDocument, TextBlock};
+use crate::document::{Align, Block, EncodedImage, FlowDocument, Series, TextBlock};
 use crate::error::{CoreError, Result};
 use crate::processing::facsimile;
 
@@ -75,6 +75,24 @@ fn iso_utc(secs: u64) -> String {
     )
 }
 
+/// Série na forma do EPUB 3 e na do Calibre, que muitos aparelhos leem.
+fn series_meta(series: &Series) -> String {
+    let name = escape(&series.name);
+    let mut out = format!(
+        "<meta property=\"belongs-to-collection\" id=\"series\">{name}</meta>\n\
+<meta refines=\"#series\" property=\"collection-type\">series</meta>\n\
+<meta name=\"calibre:series\" content=\"{name}\"/>\n"
+    );
+    if let Some(position) = &series.position {
+        let position = escape(position);
+        out.push_str(&format!(
+            "<meta refines=\"#series\" property=\"group-position\">{position}</meta>\n\
+<meta name=\"calibre:series_index\" content=\"{position}\"/>\n"
+        ));
+    }
+    out
+}
+
 struct Chapter {
     title: String,
     body: String,
@@ -103,7 +121,7 @@ pub fn write<W: Write + Seek>(doc: &FlowDocument, out: &mut W) -> Result<()> {
         .title
         .clone()
         .filter(|t| !t.trim().is_empty())
-        .unwrap_or_else(|| "Sem título".into());
+        .unwrap_or_else(|| "Livro".into());
     let lang = meta
         .language
         .clone()
@@ -119,9 +137,11 @@ pub fn write<W: Write + Seek>(doc: &FlowDocument, out: &mut W) -> Result<()> {
         body: String::new(),
     };
     let mut blocks_in_chapter = 0usize;
-    let finish = |c: &mut Chapter, n: &mut usize, chapters: &mut Vec<Chapter>| {
+    let mut untitled = 0usize;
+    let mut finish = |c: &mut Chapter, n: &mut usize, chapters: &mut Vec<Chapter>| {
         if !c.body.trim().is_empty() {
             if c.title.is_empty() {
+                untitled += 1;
                 c.title = format!("Parte {}", chapters.len() + 1);
             }
             chapters.push(std::mem::replace(
@@ -223,6 +243,12 @@ pub fn write<W: Write + Seek>(doc: &FlowDocument, out: &mut W) -> Result<()> {
         }
     }
     finish(&mut current, &mut blocks_in_chapter, &mut chapters);
+    // Texto corrido, sem capítulos: a única entrada do sumário é o próprio livro.
+    if let [only] = chapters.as_mut_slice()
+        && untitled == 1
+    {
+        only.title.clone_from(&title);
+    }
     if chapters.is_empty() {
         chapters.push(Chapter {
             title: title.clone(),
@@ -373,6 +399,21 @@ pub fn write<W: Write + Seek>(doc: &FlowDocument, out: &mut W) -> Result<()> {
     }
     if let Some(d) = &meta.description {
         dc.push_str(&format!("<dc:description>{}</dc:description>\n", escape(d)));
+    }
+    if let Some(d) = &meta.published {
+        dc.push_str(&format!("<dc:date>{}</dc:date>\n", escape(d)));
+    }
+    if let Some(isbn) = &meta.isbn {
+        dc.push_str(&format!(
+            "<dc:identifier id=\"isbn\">urn:isbn:{}</dc:identifier>\n",
+            escape(isbn)
+        ));
+    }
+    for s in &meta.subjects {
+        dc.push_str(&format!("<dc:subject>{}</dc:subject>\n", escape(s)));
+    }
+    if let Some(series) = &meta.series {
+        dc.push_str(&series_meta(series));
     }
     if doc.cover.is_some() {
         dc.push_str("<meta name=\"cover\" content=\"cover-image\"/>\n");

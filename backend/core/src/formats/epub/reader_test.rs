@@ -121,3 +121,55 @@ proptest::proptest! {
         let _ = read_from(Cursor::new(data), &Limits::default());
     }
 }
+
+#[test]
+fn reads_epub2_metadata() {
+    let opf = parse_opf(
+        r##"<package><metadata>
+        <dc:title>T</dc:title><dc:creator>A</dc:creator><dc:creator>B</dc:creator>
+        <dc:date opf:event="modification">2020-01-01</dc:date>
+        <dc:date opf:event="publication">1899</dc:date>
+        <dc:identifier opf:scheme="uuid">1234567890</dc:identifier>
+        <dc:identifier opf:scheme="ISBN">85-359-0277-X</dc:identifier>
+        <dc:subject>Romance</dc:subject><dc:subject>Clássicos</dc:subject>
+        <meta name="calibre:series" content="Coleção"></meta>
+        <meta name="calibre:series_index" content="1.0"/>
+        </metadata><manifest><item id="a" href="a.xhtml" media-type="x"></item></manifest>
+        <spine><itemref idref="a"></itemref></spine></package>"##,
+    );
+    let m = &opf.metadata;
+    assert_eq!(m.authors, ["A", "B"]);
+    assert_eq!(m.published.as_deref(), Some("1899"));
+    assert_eq!(m.isbn.as_deref(), Some("853590277X"));
+    assert_eq!(m.subjects, ["Romance", "Clássicos"]);
+    let series = m.series.as_ref().unwrap();
+    assert_eq!(
+        (series.name.as_str(), series.position.as_deref()),
+        ("Coleção", Some("1"))
+    );
+    assert_eq!((opf.manifest.len(), opf.spine.len()), (1, 1));
+}
+
+#[test]
+fn chapters_come_from_the_toc_when_the_text_has_no_headings() {
+    let opf = b"<package><metadata><title>X</title></metadata><manifest>\
+        <item id=\"a\" href=\"a.xhtml\" media-type=\"application/xhtml+xml\"/>\
+        <item id=\"n\" href=\"toc.ncx\" media-type=\"application/x-dtbncx+xml\"/>\
+        </manifest><spine><itemref idref=\"a\"/></spine></package>";
+    let ncx = "<ncx><navMap><navPoint><navLabel><text>O sino</text></navLabel>\
+        <content src=\"a.xhtml#x\"/></navPoint></navMap></ncx>";
+    let z = build_zip(&[
+        ("mimetype", b"application/epub+zip"),
+        ("META-INF/container.xml", CONTAINER),
+        ("c.opf", opf),
+        ("toc.ncx", ncx.as_bytes()),
+        (
+            "a.xhtml",
+            b"<html><body><p class=\"t\">O SINO</p><p>Texto.</p></body></html>",
+        ),
+    ]);
+    let (doc, _) = read_from(Cursor::new(z), &Limits::default()).unwrap();
+    assert_eq!(doc.blocks[0].heading_level(), Some(1));
+    assert_eq!(doc.blocks[0].text().as_deref(), Some("O sino"));
+    assert_eq!(doc.blocks.len(), 2);
+}

@@ -18,7 +18,7 @@ use std::time::Instant;
 
 use crate::bmp::{self, BmpSource};
 use crate::device_profile::DeviceProfile;
-use crate::document::{Content, FlowDocument, Metadata, PagedSource, RenderHint};
+use crate::document::{Block, Content, FlowDocument, Metadata, PagedSource, RenderHint};
 use crate::error::{CoreError, Result};
 use crate::file_format::{self, Format};
 use crate::hash;
@@ -31,19 +31,30 @@ use crate::progress::{CancelToken, Progress, ProgressSink, Stage};
 use crate::xtc::{ContainerKind, XtcInfo, XtcReader, XtcWriter};
 use crate::{epub, ocr, pagination, txt};
 
-/// Aviso exibido antes ou depois da conversão.
+/// Aviso exibido antes ou depois da conversão. A interface traduz pelo código e usa `count` no texto;
+/// a mensagem, em português, serve à linha de comando e a códigos que ela não conheça.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Warning {
     pub code: String,
     pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<usize>,
 }
 
 impl Warning {
-    fn new(code: &str, message: impl Into<String>) -> Self {
+    pub(crate) fn new(code: &str, message: impl Into<String>) -> Self {
         Self {
             code: code.into(),
             message: message.into(),
+            count: None,
+        }
+    }
+
+    pub(crate) fn counted(code: &str, count: usize, message: impl Into<String>) -> Self {
+        Self {
+            count: Some(count),
+            ..Self::new(code, message)
         }
     }
 }
@@ -214,12 +225,20 @@ pub fn plan_warnings(
     }
     if matches!(source, Format::Pdf | Format::Bmp | Format::Epub) && target.is_paged() {
         let depth = options.effective_depth();
-        let msg = match depth {
-            Depth::Mono => "As cores serão convertidas para preto e branco (1 bit).",
-            Depth::Gray4 => "As cores serão convertidas para 4 tons de cinza.",
-            Depth::Gray8 => "As cores serão convertidas para tons de cinza.",
-        };
-        w.push(Warning::new("colors_lost", msg));
+        w.push(match depth {
+            Depth::Mono => Warning::new(
+                "colors_lost_mono",
+                "As cores serão convertidas para preto e branco (1 bit).",
+            ),
+            Depth::Gray4 => Warning::new(
+                "colors_lost_gray4",
+                "As cores serão convertidas para 4 tons de cinza.",
+            ),
+            Depth::Gray8 => Warning::new(
+                "colors_lost_gray8",
+                "As cores serão convertidas para tons de cinza.",
+            ),
+        });
     }
     if source == Format::Xtc && target != Format::Xtc && target.is_paged() {
         w.push(Warning::new(
@@ -542,10 +561,10 @@ impl PageSink for BmpSink {
     }
 }
 
-fn output_names(target: Format, stem: &str, pages: usize) -> Vec<String> {
-    match target {
+fn output_names(req: &ConvertRequest, stem: &str, pages: usize) -> Vec<String> {
+    match req.options.target {
         Format::Bmp => bmp::output_names(stem, pages),
-        other => vec![format!("{stem}.{}", other.extension())],
+        other => vec![format!("{stem}.{}", req.profile.extension(other))],
     }
 }
 
@@ -655,7 +674,7 @@ pub fn convert_extracted(
                 .clone()
                 .unwrap_or_else(|| default_stem(&req.inputs, &src.metadata()));
             let plan = ScreenPlan::new(src.as_mut(), &req.profile, &req.options)?;
-            match resolve(&out_dir, &stem, target, plan.screen_count(), req)? {
+            match resolve(&out_dir, &stem, plan.screen_count(), req)? {
                 None => (pages, skipped) = (0, true),
                 Some(targets) => {
                     pages = write_paged(
@@ -682,7 +701,7 @@ pub fn convert_extracted(
                 total: 1,
             });
             if target == Format::Pdf {
-                let targets = resolve(&out_dir, &stem, target, 1, req)?;
+                let targets = resolve(&out_dir, &stem, 1, req)?;
                 match targets {
                     None => (pages, skipped) = (0, true),
                     Some(t) => {
@@ -702,7 +721,7 @@ pub fn convert_extracted(
             } else {
                 let mut src = pagination::paginate(&doc, &req.profile, &req.options, &cancel)?;
                 let plan = ScreenPlan::new(src.as_mut(), &req.profile, &req.options)?;
-                match resolve(&out_dir, &stem, target, plan.screen_count(), req)? {
+                match resolve(&out_dir, &stem, plan.screen_count(), req)? {
                     None => (pages, skipped) = (0, true),
                     Some(targets) => {
                         pages = write_paged(
@@ -727,7 +746,7 @@ pub fn convert_extracted(
                 };
                 default_stem(&req.inputs, &meta)
             });
-            match resolve(&out_dir, &stem, target, 1, req)? {
+            match resolve(&out_dir, &stem, 1, req)? {
                 None => (pages, skipped) = (0, true),
                 Some(t) => {
                     let (doc, page_total, w) = match content {
@@ -798,12 +817,11 @@ pub fn convert_extracted(
 fn resolve(
     dir: &Path,
     stem: &str,
-    target: Format,
     pages: usize,
     req: &ConvertRequest,
 ) -> Result<Option<Vec<PathBuf>>> {
     output_files::resolve_group(dir, stem, req.conflict, &req.inputs, |s| {
-        output_names(target, s, pages)
+        output_names(req, s, pages)
     })
 }
 
@@ -843,6 +861,7 @@ fn write_paged(
             let info = XtcInfo {
                 metadata,
                 chapters,
+                cover_page: Some(0),
                 ..Default::default()
             };
             Box::new(XtcSink(XtcWriter::begin(
@@ -1011,8 +1030,9 @@ fn paged_to_flow(
                 pages[i] = Some(text);
             }
         }
-        warnings.push(Warning::new(
+        warnings.push(Warning::counted(
             "ocr_used",
+            need_ocr.len(),
             format!(
                 "{} página(s) passaram por OCR; revise o texto.",
                 need_ocr.len()
@@ -1023,20 +1043,27 @@ fn paged_to_flow(
         metadata: src.metadata(),
         ..Default::default()
     };
+    // Os capítulos da origem valem mais que os reconhecidos no texto.
     let chapters = src.chapters();
+    let to_blocks = if chapters.is_empty() {
+        txt::blocks
+    } else {
+        |t: &str| {
+            txt::paragraphs(t)
+                .into_iter()
+                .map(Block::Paragraph)
+                .collect()
+        }
+    };
     for (i, text) in pages.into_iter().enumerate() {
         if let Some(c) = chapters.iter().find(|c| c.start_page == i) {
-            doc.blocks.push(crate::document::Block::Heading {
+            doc.blocks.push(Block::Heading {
                 level: 1,
                 text: c.title.clone(),
             });
         }
         if let Some(t) = text {
-            doc.blocks.extend(
-                txt::paragraphs(&t)
-                    .into_iter()
-                    .map(crate::document::Block::Paragraph),
-            );
+            doc.blocks.extend(to_blocks(&t));
         }
     }
     Ok((doc, warnings))

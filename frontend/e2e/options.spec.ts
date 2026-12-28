@@ -151,7 +151,7 @@ test('redefinir volta tudo o que está no painel e mantém os presets', async ({
   await choose(page, 'Selecionar preset', 'Tudo mudado')
   await expect(page.getByLabel('Tamanho (pt)')).toHaveValue('15')
   await reset.click()
-  await page.keyboard.press('Alt+3')
+  await page.keyboard.press('Alt+Shift+Digit3')
   await page.getByRole('button', { name: 'Excluir Tudo mudado' }).click()
   await expect(page.getByText('Nenhum preset salvo.')).toBeVisible()
 })

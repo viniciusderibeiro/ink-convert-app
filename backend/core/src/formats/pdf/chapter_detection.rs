@@ -4,29 +4,8 @@
 
 use super::text_extraction::{Line, PageContent};
 use crate::document::Chapter;
-
-/// Letra sem acento.
-fn fold(c: char) -> char {
-    match c {
-        'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
-        'é' | 'è' | 'ê' | 'ë' => 'e',
-        'í' | 'ì' | 'î' | 'ï' => 'i',
-        'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
-        'ú' | 'ù' | 'û' | 'ü' => 'u',
-        'ç' => 'c',
-        'ñ' => 'n',
-        _ => c,
-    }
-}
-
-/// Chave de comparação: só letras e números, sem acentos nem maiúsculas.
-pub(crate) fn key(s: &str) -> String {
-    s.chars()
-        .flat_map(char::to_lowercase)
-        .map(fold)
-        .filter(|c| c.is_alphanumeric())
-        .collect()
-}
+use crate::processing::chapter_heading::{CHAPTER_WORDS, is_roman};
+pub(crate) use crate::text_key::key;
 
 /// Palavras que abrem um sumário.
 const TOC_TITLES: &[&str] = &[
@@ -39,15 +18,8 @@ const TOC_TITLES: &[&str] = &[
     "conteudo",
 ];
 
-/// Palavras que antecedem o número do capítulo.
-const CHAPTER_WORDS: &[&str] = &["capitulo", "cap", "chapter", "parte", "part"];
-
 fn is_leader(c: char) -> bool {
     c.is_whitespace() || ".·…_-–—".contains(c)
-}
-
-fn is_roman(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 6 && s.chars().all(|c| "IVXLCivxlc".contains(c))
 }
 
 /// Tira a numeração da frente ("1.", "10", "IV.", "Capítulo 3:") e diz se havia uma.

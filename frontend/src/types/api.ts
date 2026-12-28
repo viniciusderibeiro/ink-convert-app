@@ -52,6 +52,8 @@ export interface ConvertOptions {
   includeChapters: boolean
 }
 
+export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] }
+
 export interface DeviceProfile {
   id: string
   name: string
@@ -60,6 +62,10 @@ export interface DeviceProfile {
   ppi: number
   formats: Format[]
   defaultFormat: Format
+  /** Extensão exigida pelo aparelho, quando não é a comum do formato. */
+  extensions?: Partial<Record<Format, string>>
+  /** Opções recomendadas, só as que diferem do padrão. */
+  options?: DeepPartial<ConvertOptions>
   confirmed: boolean
   notes?: string
 }
@@ -83,12 +89,13 @@ export interface Limits {
 export interface Settings {
   schemaVersion: number
   theme: Theme
-  /** Piscada de tela e-ink ao trocar de tela ou de página. */
   historyLimit: number
   profileId: string
   options: ConvertOptions
   limits: Limits
   locale: string
+  /** Atalhos mudados, por função; vazio: retirado. */
+  shortcuts: Record<string, string>
 }
 
 export interface Preset {
@@ -120,6 +127,8 @@ export interface FileInfo {
 export interface Warning {
   code: string
   message: string
+  /** Quantidade citada no texto do aviso. */
+  count?: number
 }
 
 export interface FileRef {
@@ -157,6 +166,8 @@ export interface Progress {
 export interface CommandError {
   code: string
   message: string
+  /** Escrita pela interface, já no idioma dela. */
+  local?: boolean
 }
 
 export interface PreviewResult {

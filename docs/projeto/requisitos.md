@@ -29,7 +29,7 @@ Regras de conversão:
 | Xteink X4 Classic | Todos, com XTC/XTCH como padrão | 480 × 800                         |
 | Xteink X4 Pro     | Todos, com XTC/XTCH como padrão | 480 × 800 (confirmar no aparelho) |
 
-O MVP atende apenas a linha Xteink. Kobo e Kindle ficam fora do escopo; se voltarem, XTC e XTCH não devem ser oferecidos para eles. Os perfis ficam em arquivos de configuração, para incluir aparelhos sem alterar o código (cada perfil declara os formatos que aceita).
+O MVP atende apenas a linha Xteink. Kindle e Kobo são os próximos; XTC e XTCH não devem ser oferecidos para eles. Os perfis ficam em arquivos de configuração, para incluir aparelhos sem alterar o código (cada perfil declara os formatos que aceita).
 
 ### Fidelidade da conversão
 
@@ -91,7 +91,7 @@ A interface imita a tela e-ink de um leitor, como papel digital. Detalhes em [id
 
 - Só preto, branco e dois cinzas. Tema claro como padrão, com opção escura (invertida) e de sistema.
 - Barra lateral estreita, painel central e painel de opções à direita.
-- Paleta de comandos (`Ctrl/Cmd + P`) e atalhos de teclado.
+- Paleta de comandos (`Ctrl/Cmd + I`) e atalhos de teclado configuráveis, sem ocupar os do navegador.
 - Estados vazios, de carregamento, de sucesso e de erro em todas as telas.
 - Navegação por teclado, foco visível e contraste adequado.
 - Textos em português do Brasil, preparados para tradução.
@@ -168,7 +168,7 @@ No volume de dados:
 
 - `settings.json`: tema, opções, limites e tamanho do histórico.
 - `presets.json`: opções de conversão salvas.
-- `profiles.json`: perfis de dispositivo.
+- `profiles.json`: opcional, só os aparelhos mudados ou incluídos pelo usuário. Os demais vêm de `assets/devices/`.
 - `history.json`: origem, saídas, data, status, erros e hashes.
 
 Regras:
