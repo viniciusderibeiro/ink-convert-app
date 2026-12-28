@@ -3,12 +3,12 @@
 [← Voltar ao README](../README.md)
 
 ```
-assets/             fontes embutidas e perfis de aparelho
+assets/             única pasta de recursos: `devices/` (um JSON por marca), `fonts/` e `public/` (ícone do site)
 backend/
   core/             núcleo de conversão, sem dependência do servidor
     src/
       formats/      leitores e escritores: pdf/, epub/, xtc/, bmp, txt e detecção de formato
-      conversion/   modelo intermediário, pipeline, opções, perfis e progresso
+      conversion/   modelo intermediário, metadados, pipeline, opções, aparelhos e progresso
       processing/   imagem, paginação de texto e OCR
       support/      erros, limites, hash, gravação segura e temporários
       bin/inkconvert/  CLI de desenvolvimento
@@ -53,7 +53,7 @@ Não há um conversor para cada par de formatos: um formato novo precisa de um l
 | Arquivos Rust | `snake_case`, com a responsabilidade no nome | `chapter_detection.rs` |
 | Componentes Vue | `PascalCase`, com duas palavras ou mais (conferido pelo ESLint) | `QueueItemPanel.vue` |
 | Demais arquivos TypeScript | `camelCase` | `apiClient.ts` |
-| Documentação, scripts e recursos | minúsculas com hífen | `device-profiles.json` |
+| Documentação, scripts e recursos | minúsculas com hífen | `como-utilizar.md` |
 | Crates, imagens e projetos do Compose | prefixo `inkconvert` | `inkconvert-backend` |
 | Variáveis de ambiente | prefixo `INKCONVERT_` | `INKCONVERT_PORT` |
 

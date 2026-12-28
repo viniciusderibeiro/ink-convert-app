@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { currentLocale } from '../../i18n'
 
 const props = withDefaults(
   defineProps<{ label: string; min: number; max: number; step?: number; unit?: string; disabled?: boolean; digits?: number }>(),
@@ -8,7 +9,7 @@ const props = withDefaults(
 const model = defineModel<number>({ required: true })
 const id = useId()
 const shown = computed(() =>
-  model.value.toLocaleString('pt-BR', { minimumFractionDigits: props.digits, maximumFractionDigits: props.digits }),
+  model.value.toLocaleString(currentLocale(), { minimumFractionDigits: props.digits, maximumFractionDigits: props.digits }),
 )
 const filled = computed(() => ((model.value - props.min) / (props.max - props.min)) * 100)
 </script>

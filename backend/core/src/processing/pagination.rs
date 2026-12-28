@@ -24,15 +24,21 @@ use crate::document::{
     SharedRenderer, Span, TextBlock,
 };
 use crate::error::{CoreError, Result};
-use crate::options::{ConvertOptions, FontFamily, TextAlign, TextOptions};
+use crate::options::{ConvertOptions, FontFamily, TextAlign};
 use crate::processing::facsimile;
 use crate::progress::CancelToken;
 
 const ATKINSON: [&[u8]; 4] = [
-    include_bytes!("../../../../assets/fonts/AtkinsonHyperlegible-Regular.ttf"),
-    include_bytes!("../../../../assets/fonts/AtkinsonHyperlegible-Bold.ttf"),
-    include_bytes!("../../../../assets/fonts/AtkinsonHyperlegible-Italic.ttf"),
-    include_bytes!("../../../../assets/fonts/AtkinsonHyperlegible-BoldItalic.ttf"),
+    include_bytes!(
+        "../../../../assets/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Regular.ttf"
+    ),
+    include_bytes!("../../../../assets/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Bold.ttf"),
+    include_bytes!(
+        "../../../../assets/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Italic.ttf"
+    ),
+    include_bytes!(
+        "../../../../assets/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-BoldItalic.ttf"
+    ),
 ];
 const CHAPTER_LABEL: &str = "inkconvert-chapter";
 
@@ -289,8 +295,8 @@ struct Built {
     chapters: Vec<String>,
 }
 
-fn build(doc: &FlowDocument, profile: &DeviceProfile, text: &TextOptions) -> Result<Built> {
-    let t = text.sanitized();
+fn build(doc: &FlowDocument, profile: &DeviceProfile, options: &ConvertOptions) -> Result<Built> {
+    let t = options.text.sanitized();
     let (pw, ph) = page_points(profile);
     let margin = f64::from(t.margin_mm) * 72.0 / 25.4;
     let content_w = (pw - 2.0 * margin).max(20.0);
@@ -330,6 +336,22 @@ fn build(doc: &FlowDocument, profile: &DeviceProfile, text: &TextOptions) -> Res
             "#set document(author: ({},))\n",
             authors.join(", ")
         ));
+    }
+    if let Some(description) = &doc.metadata.description {
+        src.push_str(&format!(
+            "#set document(description: {})\n",
+            lit(description)
+        ));
+    }
+    if !doc.metadata.subjects.is_empty() {
+        let subjects: Vec<String> = doc.metadata.subjects.iter().map(|s| lit(s)).collect();
+        src.push_str(&format!(
+            "#set document(keywords: ({},))\n",
+            subjects.join(", ")
+        ));
+    }
+    if !options.include_chapters {
+        src.push_str("#set heading(bookmarked: false)\n");
     }
 
     let mut files = HashMap::new();
@@ -582,7 +604,7 @@ pub fn paginate(
     cancel: &CancelToken,
 ) -> Result<Box<dyn PagedSource>> {
     cancel.check()?;
-    let built = build(doc, profile, &options.text)?;
+    let built = build(doc, profile, options)?;
     let paged = compile(&built.world)?;
     cancel.check()?;
     let chapters = chapter_pages(&paged, &built.chapters);
@@ -602,7 +624,7 @@ pub fn write_pdf<W: Write>(
     cancel: &CancelToken,
 ) -> Result<usize> {
     cancel.check()?;
-    let built = build(doc, profile, &options.text)?;
+    let built = build(doc, profile, options)?;
     let paged = compile(&built.world)?;
     cancel.check()?;
     let pages = paged.pages().len();

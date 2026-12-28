@@ -1,25 +1,42 @@
 //! Testes de `device_profile.rs`.
 
 use super::*;
+use serde_json::json;
 
-#[test]
-fn embedded_profiles_are_valid() {
-    let f = ProfileFile::parse(DEFAULT_PROFILES).unwrap();
-    let classic = f.find("xteink-x4-classic").unwrap();
-    assert_eq!((classic.width, classic.height), (480, 800));
-    assert!(classic.allows(Format::Xtc) && classic.allows(Format::Xtch));
-    assert!(!f.find("xteink-x4-pro").unwrap().confirmed);
+fn rejected(change: impl FnOnce(&mut DeviceProfile)) -> String {
+    let mut p = x4_classic();
+    change(&mut p);
+    p.validate().unwrap_err().to_string()
 }
 
 #[test]
 fn rejects_invalid_profiles() {
-    let bad = r#"{"version":1,"profiles":[{"id":"x","name":"x","width":0,"height":800,
-        "ppi":217,"formats":["pdf"],"defaultFormat":"pdf"}]}"#;
-    assert!(ProfileFile::parse(bad).is_err());
-    let wrong_default = r#"{"version":1,"profiles":[{"id":"x","name":"x","width":480,
-        "height":800,"ppi":217,"formats":["pdf"],"defaultFormat":"xtc"}]}"#;
-    assert!(ProfileFile::parse(wrong_default).is_err());
-    assert!(ProfileFile::parse("não é json").is_err());
+    rejected(|p| p.id = " ".into());
+    rejected(|p| p.width = 0);
+    rejected(|p| p.ppi = 5000);
+    rejected(|p| p.formats = vec![Format::Pdf]);
+    x4_classic().validate().unwrap();
+}
+
+#[test]
+fn extensions_cannot_leave_the_output_folder() {
+    for bad in ["../x", "a/b", "", ".epub", "a..b", "a b"] {
+        rejected(|p| {
+            p.extensions.insert(Format::Epub, bad.into());
+        });
+    }
+}
+
+#[test]
+fn recommended_options_are_checked() {
+    assert!(rejected(|p| p.options = json!({ "text": { "fontsize": 9 } })).contains("fontsize"));
+    rejected(|p| p.options = json!({ "depth": "colorido" }));
+    rejected(|p| p.options = json!({ "target": "pdf" }));
+    rejected(|p| p.options = json!([1]));
+    assert_eq!(
+        x4_classic().recommended_options().unwrap(),
+        ConvertOptions::default()
+    );
 }
 
 #[test]

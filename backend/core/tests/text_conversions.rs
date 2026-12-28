@@ -7,7 +7,7 @@ use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 use common::*;
-use inkconvert_core::document::{Block, EncodedImage, FlowDocument, Metadata, PagedSource};
+use inkconvert_core::document::{Block, EncodedImage, FlowDocument, Metadata, PagedSource, Series};
 use inkconvert_core::pdf::PdfSource;
 use inkconvert_core::xtc::XtcReader;
 use inkconvert_core::{Format, Limits};
@@ -111,7 +111,8 @@ fn txt_to_every_format() {
     assert!(xtc.pages >= 3, "páginas: {}", xtc.pages);
     let r = XtcReader::open(&xtc.outputs[0].path, &Limits::default()).unwrap();
     assert_eq!(r.page_count(), xtc.pages);
-    assert_eq!(r.chapters().len(), 0, "TXT não tem títulos");
+    let titles: Vec<String> = r.chapters().into_iter().map(|c| c.title).collect();
+    assert_eq!(titles, ["Capítulo primeiro"]);
 
     let xtch = run(&request(vec![src.clone()], Format::Xtch, dir.path())).unwrap();
     assert_eq!(xtch.pages, xtc.pages, "mesma paginação para 1 bit e 4 tons");
@@ -270,4 +271,143 @@ fn scanned_pdf_to_txt_with_ocr_when_available() {
         .unwrap()
         .to_lowercase();
     assert!(text.contains("conversor"), "{text}");
+}
+
+/// Livro com tudo o que um arquivo pode informar.
+fn complete_epub(dir: &Path) -> (PathBuf, Metadata) {
+    let metadata = Metadata {
+        title: Some("O sino & a torre".into()),
+        authors: vec!["Ana Fictícia".into(), "Bia Inventada".into()],
+        language: Some("pt-BR".into()),
+        publisher: Some("Editora".into()),
+        description: Some("Um livro <de> teste.".into()),
+        published: Some("2001-05".into()),
+        isbn: Some("9788535902775".into()),
+        subjects: vec!["Ficção".into(), "Contos".into()],
+        series: Some(Series {
+            name: "Torres".into(),
+            position: Some("2".into()),
+        }),
+        ..Default::default()
+    };
+    let doc = FlowDocument {
+        metadata: metadata.clone(),
+        cover: None,
+        blocks: vec![
+            Block::Heading {
+                level: 1,
+                text: "Um".into(),
+            },
+            Block::Paragraph("Texto do primeiro capítulo.".into()),
+        ],
+    };
+    let path = dir.join("arquivo.epub");
+    let mut f = std::fs::File::create(&path).unwrap();
+    inkconvert_core::epub::write(&doc, &mut f).unwrap();
+    (path, metadata)
+}
+
+#[test]
+fn every_format_carries_the_book_metadata() {
+    setup_pdfium();
+    let dir = tempfile::tempdir().unwrap();
+    let (src, expected) = complete_epub(dir.path());
+    epubcheck(&src);
+
+    let epub = run(&request(vec![src.clone()], Format::Epub, dir.path())).unwrap();
+    epubcheck(&epub.outputs[0].path);
+    let (doc, _) = inkconvert_core::epub::read(&epub.outputs[0].path, &Limits::default()).unwrap();
+    assert_eq!(doc.metadata, expected);
+
+    let pdf = run(&request(vec![src.clone()], Format::Pdf, dir.path())).unwrap();
+    let p = PdfSource::open(&pdf.outputs[0].path, None, &Limits::default()).unwrap();
+    let m = p.metadata();
+    assert_eq!(m.title, expected.title);
+    assert_eq!(m.author_line(), expected.author_line());
+    assert_eq!(m.description, expected.description);
+    assert_eq!(m.subjects, expected.subjects);
+    assert_eq!(p.chapters().len(), 1);
+
+    let xtc = run(&request(vec![src.clone()], Format::Xtc, dir.path())).unwrap();
+    let r = XtcReader::open(&xtc.outputs[0].path, &Limits::default()).unwrap();
+    let h = r.header();
+    assert_eq!(h.metadata.title, expected.title);
+    assert_eq!(h.metadata.author_line(), expected.author_line());
+    assert_eq!(h.metadata.publisher, expected.publisher);
+    assert_eq!(h.metadata.language, expected.language);
+    assert_eq!(h.cover_page, Some(0));
+    assert_eq!(h.chapters.len(), 1);
+}
+
+#[test]
+fn a_book_without_title_takes_the_file_name_in_every_format() {
+    setup_pdfium();
+    let dir = tempfile::tempdir().unwrap();
+    let doc = FlowDocument {
+        metadata: Metadata {
+            title: Some("Sem título".into()),
+            ..Default::default()
+        },
+        cover: None,
+        blocks: vec![Block::Paragraph("Texto corrido de um livro.".into())],
+    };
+    let src = dir.path().join("Dom Casmurro.epub");
+    let mut f = std::fs::File::create(&src).unwrap();
+    inkconvert_core::epub::write(&doc, &mut f).unwrap();
+    let title = |m: Metadata| m.title.unwrap();
+    let limits = Limits::default();
+    for target in [Format::Epub, Format::Pdf, Format::Xtc, Format::Xtch] {
+        let mut req = request(vec![src.clone()], target, dir.path());
+        // O nome da saída não influi: o título vem do arquivo enviado.
+        req.output_stem = Some("saida".into());
+        let out = run(&req).unwrap().outputs[0].path.clone();
+        let found = match target {
+            Format::Epub => {
+                let bytes = std::fs::File::open(&out).unwrap();
+                title(
+                    inkconvert_core::epub::read_from(bytes, &limits)
+                        .unwrap()
+                        .0
+                        .metadata,
+                )
+            }
+            Format::Pdf => title(PdfSource::open(&out, None, &limits).unwrap().metadata()),
+            _ => {
+                let bytes = std::fs::File::open(&out).unwrap();
+                title(XtcReader::new(bytes, &limits).unwrap().metadata())
+            }
+        };
+        assert_eq!(found, "Dom Casmurro", "{target:?}");
+    }
+}
+
+/// Um aparelho de outra marca, com formatos, tela e extensão próprios, sem código novo.
+#[test]
+fn another_brand_converts_with_its_own_rules() {
+    setup_pdfium();
+    let dir = tempfile::tempdir().unwrap();
+    let (src, _) = complete_epub(dir.path());
+    let user = r#"{"version":2,"profiles":[{"id":"kobo","name":"Kobo","width":1072,"height":1448,
+        "ppi":300,"formats":["epub","pdf"],"defaultFormat":"epub","extensions":{"epub":"kepub.epub"}}]}"#;
+    let (devices, problems) = inkconvert_core::device_catalog::with_user_devices(user).unwrap();
+    assert!(problems.is_empty());
+    let mut req = request(vec![src.clone()], Format::Epub, dir.path());
+    req.profile = devices.find("kobo").unwrap().clone();
+    let name = |r: &inkconvert_core::ConvertReport| {
+        r.outputs[0]
+            .path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned()
+    };
+    assert_eq!(name(&run(&req).unwrap()), "arquivo.kepub.epub");
+    req.options.target = Format::Pdf;
+    let pdf = run(&req).unwrap();
+    assert_eq!(name(&pdf), "arquivo.pdf");
+    let mut p = PdfSource::open(&pdf.outputs[0].path, None, &Limits::default()).unwrap();
+    let (w, h) = p.page_size(0).unwrap();
+    assert!((w - 1072.0 * 72.0 / 300.0).abs() < 1.0 && (h - 1448.0 * 72.0 / 300.0).abs() < 1.0);
+    req.options.target = Format::Xtc;
+    assert_eq!(run(&req).unwrap_err().code(), "format_not_allowed");
 }

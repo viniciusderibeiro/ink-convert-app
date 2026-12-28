@@ -237,25 +237,31 @@ impl<W: Write + Seek> PdfPageWriter<W> {
         )?;
 
         self.start_obj(CATALOG)?;
-        if has_outline {
-            write!(
-                self.out,
-                "<< /Type /Catalog /Pages {PAGES} 0 R /Outlines {outline_root} 0 R /PageMode /UseOutlines >>\nendobj\n"
-            )?;
-        } else {
-            write!(
-                self.out,
-                "<< /Type /Catalog /Pages {PAGES} 0 R >>\nendobj\n"
-            )?;
+        let mut catalog = format!("<< /Type /Catalog /Pages {PAGES} 0 R");
+        if let Some(lang) = &self.metadata.language {
+            catalog.push_str(&format!(" /Lang {}", pdf_text_string(lang)));
         }
+        if has_outline {
+            catalog.push_str(&format!(
+                " /Outlines {outline_root} 0 R /PageMode /UseOutlines"
+            ));
+        }
+        catalog.push_str(" >>\nendobj\n");
+        self.out.write_all(catalog.as_bytes())?;
 
         self.start_obj(INFO)?;
         let mut info = String::from("<< /Producer (InkConvert)");
-        if let Some(t) = &self.metadata.title {
-            info.push_str(&format!(" /Title {}", pdf_text_string(t)));
-        }
-        if let Some(a) = self.metadata.author_line() {
-            info.push_str(&format!(" /Author {}", pdf_text_string(&a)));
+        let m = &self.metadata;
+        let keywords = (!m.subjects.is_empty()).then(|| m.subjects.join(", "));
+        for (name, value) in [
+            ("Title", m.title.clone()),
+            ("Author", m.author_line()),
+            ("Subject", m.description.clone()),
+            ("Keywords", keywords),
+        ] {
+            if let Some(value) = value {
+                info.push_str(&format!(" /{name} {}", pdf_text_string(&value)));
+            }
         }
         info.push_str(" >>\nendobj\n");
         self.out.write_all(info.as_bytes())?;

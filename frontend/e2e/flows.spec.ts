@@ -88,7 +88,7 @@ test('histórico: filtra, baixa de novo, confirma antes de apagar', async ({ pag
   await addReady(page, file('historia.txt', bookText()))
   await convertAll(page).click()
   await expect(row(page, 'historia.txt')).toHaveAttribute('data-status', 'done')
-  await page.keyboard.press('Alt+2')
+  await page.keyboard.press('Alt+Shift+Digit2')
   await page.getByLabel('Filtrar por nome').fill('historia')
   await expect(page.getByRole('article').first()).toContainText('historia.txt')
   await download(page, 'historia.xtch')
@@ -104,10 +104,10 @@ test('histórico: filtra, baixa de novo, confirma antes de apagar', async ({ pag
 })
 
 test('apagar um número em Configurações não impede de gravar as opções', async ({ page }) => {
-  await page.keyboard.press('Alt+3')
+  await page.keyboard.press('Alt+Shift+Digit3')
   await page.getByLabel('Itens guardados').fill('')
   await page.getByLabel('Número máximo de páginas').fill('')
-  await page.keyboard.press('Alt+1')
+  await page.keyboard.press('Alt+Shift+Digit1')
   await page.getByLabel('Contraste', { exact: true }).fill('35')
   await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).options.image.contrast).toBe(35)
   await addReady(page, file('depois.txt', 'Texto.'))
@@ -115,11 +115,11 @@ test('apagar um número em Configurações não impede de gravar as opções', a
 
 test('não há animação ao abrir nem ao trocar de tela', async ({ page }) => {
   await page.reload()
-  for (const key of ['Alt+2', 'Alt+3', 'Alt+1']) {
+  for (const key of ['Alt+Shift+Digit2', 'Alt+Shift+Digit3', 'Alt+Shift+Digit1']) {
     await page.keyboard.press(key)
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).length)).toBe(0)
   }
-  await page.keyboard.press('Alt+3')
+  await page.keyboard.press('Alt+Shift+Digit3')
   await expect(page.getByText(/e-ink/i)).toHaveCount(0)
 })
 
@@ -141,4 +141,34 @@ test('API: pedidos malformados recebem erro claro, sem derrubar o servidor', asy
   } as const
   for (const [name, [response, status]] of Object.entries(answers)) expect(response.status(), name).toBe(status)
   expect((await request.get('/api/health')).status()).toBe(204)
+})
+
+test('mudar e retirar atalhos vale na hora e depois de recarregar', async ({ page, browserName }) => {
+  await page.keyboard.press('Alt+Shift+Digit3')
+  const change = (name: string) => page.getByRole('button', { name: `Mudar o atalho de ${name}:` })
+  // O Firefox usa Ctrl+I; os demais navegadores, não.
+  await expect(page.getByText('ver as informações da página')).toHaveCount(browserName === 'firefox' ? 1 : 0)
+  await change('Ir para Histórico').click()
+  await page.keyboard.press('Control+Alt+h')
+  await expect(change('Ir para Histórico')).toHaveText('Ctrl+Alt+H')
+  await page.getByRole('button', { name: 'Retirar o atalho de Ir para Conversão' }).click()
+  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).shortcuts).toEqual({ goHistory: 'Ctrl+Alt+H', goConvert: '' })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Fila' })).toBeVisible()
+  await page.keyboard.press('Control+Alt+h')
+  await expect(page.getByRole('heading', { name: 'Histórico' })).toBeVisible()
+  await page.keyboard.press('Alt+Shift+Digit1')
+  await expect(page.getByRole('heading', { name: 'Histórico' })).toBeVisible()
+  await page.keyboard.press('Alt+Shift+Digit3')
+  await page.getByRole('button', { name: 'Restaurar todos' }).click()
+  await expect.poll(async () => (await (await page.request.get('/api/settings')).json()).shortcuts).toEqual({})
+})
+
+test('as tecnologias aparecem com licença, site oficial e avisos de copyright', async ({ page }) => {
+  await page.keyboard.press('Alt+Shift+Digit3')
+  await expect(page.getByRole('link', { name: /^PDFium/ })).toHaveAttribute('href', /^https:/)
+  await expect(page.getByText(/não foi encontrado nesta instalação/)).toHaveCount(0)
+  const notices = await page.request.get('/licenses.txt')
+  expect(await notices.text()).toMatch(/Copyright[\s\S]*Permission is hereby granted/)
+  expect(await (await page.request.get('/licenses-lexend.txt')).text()).toContain('SIL Open Font License')
 })

@@ -6,11 +6,13 @@
 //! - `settings.json` tem `schemaVersion`, com migração entre versões.
 //! - Nunca guarda conteúdo de documentos nem senhas.
 
-use inkconvert_core::device_profile::{ProfileFile, default_profiles};
+use inkconvert_core::device_catalog::{default_profiles, migrate_user_file, with_user_devices};
+use inkconvert_core::device_profile::{DEFAULT_DEVICE, ProfileFile};
 use inkconvert_core::pipeline::{OutputInfo, Warning};
 use inkconvert_core::{ConvertOptions, Format, Limits};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
@@ -27,6 +29,7 @@ pub const SCHEMA_VERSION: u32 = 4;
 pub const HISTORY_MIN: u32 = 50;
 pub const HISTORY_MAX: u32 = 2_000;
 pub const HISTORY_DEFAULT: u32 = 200;
+const MAX_SHORTCUTS: usize = 50;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,6 +50,8 @@ pub struct Settings {
     pub options: ConvertOptions,
     pub limits: Limits,
     pub locale: String,
+    /// Atalhos de teclado mudados pelo usuário, por função; vazio: retirado.
+    pub shortcuts: BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -55,10 +60,11 @@ impl Default for Settings {
             schema_version: SCHEMA_VERSION,
             theme: Theme::Light,
             history_limit: HISTORY_DEFAULT,
-            profile_id: "xteink-x4-classic".into(),
+            profile_id: DEFAULT_DEVICE.into(),
             options: ConvertOptions::default(),
             limits: Limits::default(),
             locale: "pt-BR".into(),
+            shortcuts: BTreeMap::new(),
         }
     }
 }
@@ -70,6 +76,11 @@ impl Settings {
         self.history_limit = self.history_limit.clamp(HISTORY_MIN, HISTORY_MAX);
         if self.limits.validate().is_err() {
             self.limits = Limits::default();
+        }
+        self.shortcuts
+            .retain(|name, keys| name.len() <= 40 && keys.len() <= 40);
+        while self.shortcuts.len() > MAX_SHORTCUTS {
+            self.shortcuts.pop_last();
         }
         self.options.image = self.options.image.sanitized();
         self.options.text = self.options.text.sanitized();
@@ -316,23 +327,37 @@ impl JsonStore {
         self.save(SETTINGS_FILE, &s.clone().normalized())
     }
 
-    /// Perfis do usuário; grava os padrões na primeira execução para facilitar a edição.
+    /// Aparelhos embutidos com o que o usuário mudou ou acrescentou em `profiles.json`. O arquivo é
+    /// opcional e nunca é criado aqui: assim, aparelhos novos aparecem ao atualizar.
     pub fn load_profiles(&self) -> ProfileFile {
         let Some(raw) = self.read_raw(PROFILES_FILE) else {
-            let defaults = default_profiles();
-            if let Err(e) = self.save(PROFILES_FILE, &defaults) {
-                tracing::warn!("não foi possível gravar profiles.json: {e}");
-            }
-            return defaults;
+            return default_profiles();
         };
-        match ProfileFile::parse(&raw) {
-            Ok(p) => p,
+        let merged = with_user_devices(&self.migrate_profiles(raw));
+        match merged {
+            Ok((profiles, problems)) => {
+                for problem in problems {
+                    tracing::warn!("{PROFILES_FILE}: {problem}");
+                }
+                profiles
+            }
             Err(e) => {
-                tracing::warn!("profiles.json inválido: {e}");
-                self.quarantine(PROFILES_FILE);
+                tracing::warn!("{PROFILES_FILE} ignorado: {e}");
                 default_profiles()
             }
         }
+    }
+
+    /// Conteúdo do arquivo na versão atual, regravado se ele for de uma anterior.
+    fn migrate_profiles(&self, raw: String) -> String {
+        let Some(file) = migrate_user_file(&raw) else {
+            return raw;
+        };
+        let _guard = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Err(e) = self.save(PROFILES_FILE, &file) {
+            tracing::warn!("não foi possível atualizar {PROFILES_FILE}: {e}");
+        }
+        serde_json::to_string(&file).unwrap_or(raw)
     }
 
     pub fn append_history(&self, entry: HistoryEntry, limit: u32) -> std::io::Result<()> {

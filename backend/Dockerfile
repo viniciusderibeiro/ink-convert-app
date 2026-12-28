@@ -39,11 +39,14 @@ FROM base AS build
 ARG CARGO_BUILD_JOBS=4
 COPY assets assets
 COPY backend backend
+COPY scripts/collect-licenses.sh /tmp/
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/workspace/backend/target \
     cd backend \
  && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} cargo build --release --locked -p inkconvert-server \
- && cp target/release/inkconvert-server /usr/local/bin/
+ && cp target/release/inkconvert-server /usr/local/bin/ \
+ && bash /tmp/collect-licenses.sh /opt/licenses/rust.txt
+COPY assets/fonts/atkinson-hyperlegible/OFL.txt /opt/licenses/atkinson-hyperlegible.txt
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime
 RUN apt-get update \
@@ -54,6 +57,8 @@ RUN apt-get update \
 COPY --from=pdfium /opt/pdfium/lib/libpdfium.so /opt/pdfium/
 COPY --from=pdfium /opt/pdfium/LICENSE* /opt/pdfium/licenses* /opt/pdfium/licenses/
 COPY --from=build /usr/local/bin/inkconvert-server /usr/local/bin/
+COPY LICENSE /usr/share/licenses/inkconvert/
+COPY --from=build /opt/licenses /usr/share/licenses/inkconvert/
 ENV INKCONVERT_ADDR=0.0.0.0:8000 \
     INKCONVERT_DATA_DIR=/data \
     PDFIUM_DYNAMIC_LIB_PATH=/opt/pdfium

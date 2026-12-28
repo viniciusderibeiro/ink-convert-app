@@ -44,7 +44,8 @@ services:
     container_name: inkconvert-frontend
     image: inkconvert-frontend:0.2.0
     build:
-      context: frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       target: runtime
     depends_on:
       backend:

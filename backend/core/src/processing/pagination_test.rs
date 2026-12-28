@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::device_profile::x4_classic;
+use crate::options::TextOptions;
 
 fn doc(paragraphs: usize) -> FlowDocument {
     let mut blocks = vec![Block::Heading {
@@ -166,7 +167,7 @@ fn styled_doc() -> FlowDocument {
 #[test]
 fn styled_blocks_keep_hierarchy_alignment_and_chapters() {
     let doc = styled_doc();
-    let built = build(&doc, &x4_classic(), &TextOptions::default()).unwrap();
+    let built = build(&doc, &x4_classic(), &ConvertOptions::default()).unwrap();
     let src = built.world.main.text();
     assert_eq!(
         built.chapters,
@@ -199,11 +200,14 @@ fn styled_blocks_keep_hierarchy_alignment_and_chapters() {
 #[test]
 fn alignment_option_overrides_only_body_text() {
     let doc = styled_doc();
-    let text = TextOptions {
-        align: TextAlign::Justify,
+    let options = ConvertOptions {
+        text: TextOptions {
+            align: TextAlign::Justify,
+            ..Default::default()
+        },
         ..Default::default()
     };
-    let built = build(&doc, &x4_classic(), &text).unwrap();
+    let built = build(&doc, &x4_classic(), &options).unwrap();
     let src = built.world.main.text();
     assert_eq!(src.matches("#par(justify: false, ").count(), 1, "{src}");
     assert!(src.contains("#align(right)[#set text(hyphenate: false)\n#par(justify: false,"));
@@ -223,7 +227,7 @@ fn code_keeps_lines_indentation_and_fixed_width() {
         })],
         ..Default::default()
     };
-    let built = build(&doc, &x4_classic(), &TextOptions::default()).unwrap();
+    let built = build(&doc, &x4_classic(), &ConvertOptions::default()).unwrap();
     let src = built.world.main.text();
     assert_eq!(src.matches("#pad(left: ").count(), 3, "{src}");
     assert!(

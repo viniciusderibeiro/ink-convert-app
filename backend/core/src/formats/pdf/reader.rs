@@ -113,6 +113,7 @@ fn map_load_error(e: PdfiumError, had_password: bool) -> CoreError {
 pub struct PdfSource {
     doc: PdfDocument<'static>,
     page_count: usize,
+    metadata: Metadata,
     limits: Limits,
 }
 
@@ -129,9 +130,11 @@ impl PdfSource {
             return Err(CoreError::corrupt("PDF sem páginas"));
         }
         limits.check_pages(page_count)?;
+        let metadata = read_metadata(&doc).named_after(path);
         Ok(Self {
             doc,
             page_count,
+            metadata,
             limits: *limits,
         })
     }
@@ -151,23 +154,34 @@ fn clean(s: &str) -> Option<String> {
     (!s.is_empty()).then(|| s.to_string())
 }
 
+/// Dicionário de informações do PDF. Vários autores vêm separados por ";": a vírgula pode fazer
+/// parte do nome ("Assis, Machado de").
+fn read_metadata(doc: &PdfDocument) -> Metadata {
+    let m = doc.metadata();
+    let get = |t| m.get(t).and_then(|tag| clean(tag.value()));
+    let list = |t, separators: &[char]| -> Vec<String> {
+        get(t)
+            .iter()
+            .flat_map(|v| v.split(separators))
+            .filter_map(clean)
+            .collect()
+    };
+    Metadata {
+        title: get(PdfDocumentMetadataTagType::Title),
+        authors: list(PdfDocumentMetadataTagType::Author, &[';']),
+        description: get(PdfDocumentMetadataTagType::Subject),
+        subjects: list(PdfDocumentMetadataTagType::Keywords, &[';', ',']),
+        ..Default::default()
+    }
+}
+
 impl PagedSource for PdfSource {
     fn page_count(&self) -> usize {
         self.page_count
     }
 
     fn metadata(&self) -> Metadata {
-        let m = self.doc.metadata();
-        let get = |t| m.get(t).and_then(|tag| clean(tag.value()));
-        Metadata {
-            title: get(PdfDocumentMetadataTagType::Title),
-            authors: get(PdfDocumentMetadataTagType::Author)
-                .into_iter()
-                .collect(),
-            language: None,
-            publisher: None,
-            description: get(PdfDocumentMetadataTagType::Subject),
-        }
+        self.metadata.clone()
     }
 
     fn chapters(&self) -> Vec<Chapter> {

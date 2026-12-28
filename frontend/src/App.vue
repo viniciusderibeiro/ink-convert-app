@@ -10,13 +10,18 @@ import HistoryView from './views/HistoryView.vue'
 import SettingsView from './views/SettingsView.vue'
 import { useSettingsStore } from './stores/settings'
 import { useQueueStore } from './stores/queue'
-import { useUiStore, type View } from './stores/ui'
+import { useUiStore } from './stores/ui'
+import { useDownloadAll } from './composables/useDownloadAll'
+import { useShortcuts } from './composables/useShortcuts'
+import { comboOf, SHORTCUT_ACTIONS, type ShortcutAction } from './utils/shortcuts'
 import { ALL_FORMATS, type Format } from './types/api'
 
 const { t } = useI18n()
 const settings = useSettingsStore()
 const queue = useQueueStore()
 const ui = useUiStore()
+const { canDownload, downloadAll } = useDownloadAll()
+const { actionFor, label } = useShortcuts()
 const dragging = ref(false)
 const picker = ref<HTMLInputElement | null>(null)
 const accept = ALL_FORMATS.map((f) => `.${f}`).join(',')
@@ -38,14 +43,26 @@ function onPicked(e: Event) {
   input.value = ''
 }
 
+const actions = computed<Record<ShortcutAction, { disabled?: boolean; run: () => void }>>(() => ({
+  palette: { run: () => (ui.paletteOpen = !ui.paletteOpen) },
+  addFiles: { run: addFiles },
+  convertAll: { disabled: !queue.canConvert || queue.running, run: () => void queue.convertAll() },
+  cancelAll: { disabled: !queue.running, run: () => queue.cancelAll() },
+  downloadAll: { disabled: !canDownload.value, run: downloadAll },
+  clearFinished: { run: () => queue.clearFinished() },
+  goConvert: { run: () => ui.go('convert') },
+  goHistory: { run: () => ui.go('history') },
+  goSettings: { run: () => ui.go('settings') },
+  toggleTheme: { run: () => settings.setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') },
+}))
+
 const commands = computed<PaletteCommand[]>(() => [
-  { id: 'add', label: t('palette.commands.addFiles'), shortcut: 'Ctrl+O', run: addFiles },
-  { id: 'convert', label: t('palette.commands.convertAll'), shortcut: 'Ctrl+Enter', disabled: !queue.canConvert || queue.running, run: () => queue.convertAll() },
-  { id: 'cancel', label: t('palette.commands.cancelAll'), disabled: !queue.running, run: () => queue.cancelAll() },
-  { id: 'clear', label: t('palette.commands.clearFinished'), run: () => queue.clearFinished() },
-  { id: 'go-convert', label: t('palette.commands.goConvert'), shortcut: 'Alt+1', run: () => ui.go('convert') },
-  { id: 'go-history', label: t('palette.commands.goHistory'), shortcut: 'Alt+2', run: () => ui.go('history') },
-  { id: 'go-settings', label: t('palette.commands.goSettings'), shortcut: 'Alt+3', run: () => ui.go('settings') },
+  ...SHORTCUT_ACTIONS.filter((id) => id !== 'palette').map((id) => ({
+    id,
+    label: t(`palette.commands.${id}`),
+    shortcut: label(id),
+    ...actions.value[id],
+  })),
   { id: 'theme-light', label: t('palette.commands.themeLight'), run: () => settings.setTheme('light') },
   { id: 'theme-dark', label: t('palette.commands.themeDark'), run: () => settings.setTheme('dark') },
   { id: 'theme-system', label: t('palette.commands.themeSystem'), run: () => settings.setTheme('system') },
@@ -56,29 +73,15 @@ const commands = computed<PaletteCommand[]>(() => [
   })),
 ])
 
-const VIEWS: View[] = ['convert', 'history', 'settings']
-
 function onKeydown(e: KeyboardEvent) {
-  // Ctrl+número troca de aba no navegador e não pode ser usado pela página. `code` ignora o
-  // caractere que Alt produz em alguns teclados.
-  const view = VIEWS[Number(/^Digit([1-3])$/.exec(e.code)?.[1]) - 1]
-  if (e.altKey && !e.ctrlKey && !e.metaKey && view) {
-    e.preventDefault()
-    ui.go(view)
-    return
-  }
-  if (!e.ctrlKey && !e.metaKey) return
-  const key = e.key.toLowerCase()
-  if (key === 'p') {
-    e.preventDefault()
-    ui.paletteOpen = !ui.paletteOpen
-  } else if (key === 'o') {
-    e.preventDefault()
-    addFiles()
-  } else if (key === 'enter') {
-    e.preventDefault()
-    if (queue.canConvert) void queue.convertAll()
-  }
+  const id = actionFor(comboOf(e))
+  // Com uma confirmação aberta, nada acontece por trás dela.
+  if (!id || document.querySelector('dialog[open]')) return
+  // Mesmo indisponível, a função não pode dar lugar à do navegador.
+  e.preventDefault()
+  if (e.repeat || actions.value[id].disabled) return
+  if (id !== 'palette') ui.paletteOpen = false
+  actions.value[id].run()
 }
 
 // Soltar um arquivo em qualquer ponto da janela; sem `preventDefault`, o navegador o abriria.

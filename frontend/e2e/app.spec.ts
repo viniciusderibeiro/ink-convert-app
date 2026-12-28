@@ -87,7 +87,7 @@ test('aceita arquivos arrastados e recusa conteúdo que não corresponde à exte
 })
 
 test('mantém as preferências depois de recarregar', async ({ page }) => {
-  await page.keyboard.press('Alt+3')
+  await page.keyboard.press('Alt+Shift+Digit3')
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible()
   await page.getByRole('radio', { name: 'Escuro' }).click()
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
@@ -97,8 +97,8 @@ test('mantém as preferências depois de recarregar', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
-test('abre a paleta de comandos com Ctrl+P', async ({ page }) => {
-  await page.keyboard.press('Control+p')
+test('abre a paleta de comandos com Ctrl+I', async ({ page }) => {
+  await page.keyboard.press('Control+i')
   await page.getByRole('combobox', { name: 'Digite um comando…' }).fill('tema escur')
   await expect(page.getByRole('dialog').getByRole('option')).toHaveCount(1)
   await page.keyboard.press('Enter')

@@ -5,3 +5,4 @@ pub mod hash;
 pub mod limits;
 pub mod output_files;
 pub mod temp_dir;
+pub(crate) mod text_key;

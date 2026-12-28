@@ -1,11 +1,19 @@
-//! Perfis de dispositivo, definidos em JSON para incluir aparelhos sem alterar o código.
+//! Perfil de um aparelho: a tela, os formatos e as peculiaridades que a conversão respeita.
+//!
+//! O código nunca pergunta qual é o aparelho, só o que o perfil declara. Os perfis vêm do
+//! [catálogo](crate::device_catalog).
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
 
+use crate::device_catalog::merge;
 use crate::error::{CoreError, Result};
 use crate::file_format::Format;
+use crate::options::ConvertOptions;
 
-const DEFAULT_PROFILES: &str = include_str!("../../../../assets/device-profiles.json");
+/// Aparelho escolhido na primeira execução.
+pub const DEFAULT_DEVICE: &str = "xteink-x4-classic";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,6 +29,13 @@ pub struct DeviceProfile {
     /// Formatos aceitos pelo aparelho.
     pub formats: Vec<Format>,
     pub default_format: Format,
+    /// Extensão que o aparelho exige, quando não é a comum do formato (no Kobo, `kepub.epub`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub extensions: BTreeMap<Format, String>,
+    /// Opções de conversão recomendadas, só as que diferem do padrão (mesmos nomes de
+    /// [`ConvertOptions`]). O usuário pode mudá-las.
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub options: Value,
     /// Falso quando a resolução ainda não foi confirmada no aparelho.
     #[serde(default = "yes")]
     pub confirmed: bool,
@@ -30,6 +45,15 @@ pub struct DeviceProfile {
 
 fn yes() -> bool {
     true
+}
+
+/// Primeiro campo de `patch` que não existe em `base`: um nome digitado errado seria ignorado.
+fn unknown_field(base: &Value, patch: &Value) -> Option<String> {
+    let (base, patch) = (base.as_object()?, patch.as_object()?);
+    patch.iter().find_map(|(name, value)| match base.get(name) {
+        Some(inner) => unknown_field(inner, value),
+        None => Some(name.clone()),
+    })
 }
 
 impl DeviceProfile {
@@ -46,6 +70,39 @@ impl DeviceProfile {
                 profile: self.name.clone(),
             })
         }
+    }
+
+    /// Extensão dos arquivos gerados para este aparelho.
+    pub fn extension(&self, format: Format) -> &str {
+        self.extensions
+            .get(&format)
+            .map_or(format.extension(), String::as_str)
+    }
+
+    /// Opções padrão com as recomendações do aparelho.
+    pub fn recommended_options(&self) -> Result<ConvertOptions> {
+        let bad = |m: String| CoreError::InvalidConfig(format!("perfil '{}': {m}", self.id));
+        let defaults = ConvertOptions {
+            target: self.default_format,
+            ..Default::default()
+        };
+        if self.options.is_null() {
+            return Ok(defaults);
+        }
+        if !self.options.is_object() {
+            return Err(bad("'options' deve ser um objeto".into()));
+        }
+        let mut all = serde_json::to_value(defaults).map_err(|e| bad(e.to_string()))?;
+        if self.options.get("target").is_some() {
+            return Err(bad(
+                "use 'defaultFormat' no lugar de 'options.target'".into()
+            ));
+        }
+        if let Some(name) = unknown_field(&all, &self.options) {
+            return Err(bad(format!("opção desconhecida: {name}")));
+        }
+        merge(&mut all, &self.options);
+        serde_json::from_value(all).map_err(|e| bad(e.to_string()))
     }
 
     pub fn validate(&self) -> Result<()> {
@@ -67,7 +124,17 @@ impl DeviceProfile {
         if self.formats.is_empty() || !self.allows(self.default_format) {
             return bad("formato padrão não está entre os formatos aceitos");
         }
-        Ok(())
+        // Faz parte do nome do arquivo gerado: só letras, números e pontos entre eles.
+        let safe = |ext: &str| {
+            ext.len() <= 20
+                && ext
+                    .split('.')
+                    .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric()))
+        };
+        if !self.extensions.values().all(|ext| safe(ext)) {
+            return bad("extensão inválida");
+        }
+        self.recommended_options().map(drop)
     }
 }
 
@@ -79,48 +146,22 @@ pub struct ProfileFile {
 }
 
 impl ProfileFile {
-    pub fn parse(json: &str) -> Result<Self> {
-        let file: Self = serde_json::from_str(json)
-            .map_err(|e| CoreError::InvalidConfig(format!("perfis: {e}")))?;
-        if file.profiles.is_empty() {
-            return Err(CoreError::InvalidConfig("nenhum perfil definido".into()));
-        }
-        let mut seen = std::collections::HashSet::new();
-        for p in &file.profiles {
-            p.validate()?;
-            if !seen.insert(p.id.as_str()) {
-                return Err(CoreError::InvalidConfig(format!(
-                    "perfil duplicado: {}",
-                    p.id
-                )));
-            }
-        }
-        Ok(file)
-    }
-
     pub fn find(&self, id: &str) -> Option<&DeviceProfile> {
         self.profiles.iter().find(|p| p.id == id)
     }
 }
 
-/// Perfis embutidos no aplicativo.
-pub fn default_profiles() -> ProfileFile {
-    // O JSON embutido é validado em teste; em caso improvável de falha, devolve o X4 Classic.
-    ProfileFile::parse(DEFAULT_PROFILES).unwrap_or_else(|_| ProfileFile {
-        version: 1,
-        profiles: vec![x4_classic()],
-    })
-}
-
 pub fn x4_classic() -> DeviceProfile {
     DeviceProfile {
-        id: "xteink-x4-classic".into(),
+        id: DEFAULT_DEVICE.into(),
         name: "Xteink X4 Classic".into(),
         width: 480,
         height: 800,
         ppi: 217,
         formats: Format::ALL.to_vec(),
         default_format: Format::Xtch,
+        extensions: BTreeMap::new(),
+        options: Value::Null,
         confirmed: true,
         notes: None,
     }

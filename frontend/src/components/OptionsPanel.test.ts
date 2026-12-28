@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const planWarnings = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => [{ code: 'ocr', message: 'Usará OCR' }])
+const planWarnings = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => [{ code: 'aviso_novo', message: 'Usará OCR' }])
 vi.mock('../services/apiClient', () => ({ api: { planWarnings: (...a: unknown[]) => planWarnings(...a) } }))
 
 import { nextTick } from 'vue'

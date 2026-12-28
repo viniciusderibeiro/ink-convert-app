@@ -14,25 +14,9 @@ use image::GrayImage;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+pub use crate::conversion::metadata::{Metadata, Series};
 use crate::error::Result;
 use crate::progress::CancelToken;
-
-/// Metadados do documento.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Metadata {
-    pub title: Option<String>,
-    pub authors: Vec<String>,
-    pub language: Option<String>,
-    pub publisher: Option<String>,
-    pub description: Option<String>,
-}
-
-impl Metadata {
-    pub fn author_line(&self) -> Option<String> {
-        (!self.authors.is_empty()).then(|| self.authors.join(", "))
-    }
-}
 
 /// Imagem codificada (PNG, JPEG, GIF, WebP, BMP), mantida como bytes.
 #[derive(Clone, PartialEq, Eq)]

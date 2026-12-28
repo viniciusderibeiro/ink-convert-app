@@ -1,6 +1,7 @@
 //! EPUB: leitura segura e escrita EPUB 3.
 
 pub mod reader;
+mod toc;
 pub mod writer;
 pub mod xhtml;
 

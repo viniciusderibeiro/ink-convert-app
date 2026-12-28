@@ -4,7 +4,7 @@
   font-family: 'Lexend';
   font-weight: 100 900;
   font-display: swap;
-  src: url('./assets/fonts/Lexend-Latin.woff2') format('woff2');
+  src: url('../../assets/fonts/lexend/Lexend-Latin.woff2') format('woff2');
   unicode-range:
     U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304,
     U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9,
@@ -15,7 +15,7 @@
   font-family: 'Lexend';
   font-weight: 100 900;
   font-display: swap;
-  src: url('./assets/fonts/Lexend-LatinExt.woff2') format('woff2');
+  src: url('../../assets/fonts/lexend/Lexend-LatinExt.woff2') format('woff2');
   unicode-range:
     U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+19D, U+1A0-1A1, U+1AF-1B0, U+1C4-1D4,
     U+1E6-1E7, U+1EA-1EB, U+1F1-1F2, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+272, U+2BC, U+2BE-2BF,

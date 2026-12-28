@@ -3,15 +3,18 @@ import { Command, FileUp, History, Settings } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useUiStore, type View } from '../stores/ui'
 import { useQueueStore } from '../stores/queue'
+import { useShortcuts } from '../composables/useShortcuts'
+import type { ShortcutAction } from '../utils/shortcuts'
 
 const { t } = useI18n()
 const ui = useUiStore()
 const queue = useQueueStore()
+const { withShortcut } = useShortcuts()
 
-const items: { view: View; icon: typeof History; label: string; shortcut: string }[] = [
-  { view: 'convert', icon: FileUp, label: 'nav.convert', shortcut: 'Alt+1' },
-  { view: 'history', icon: History, label: 'nav.history', shortcut: 'Alt+2' },
-  { view: 'settings', icon: Settings, label: 'nav.settings', shortcut: 'Alt+3' },
+const items: { view: View; icon: typeof History; label: string; shortcut: ShortcutAction }[] = [
+  { view: 'convert', icon: FileUp, label: 'nav.convert', shortcut: 'goConvert' },
+  { view: 'history', icon: History, label: 'nav.history', shortcut: 'goHistory' },
+  { view: 'settings', icon: Settings, label: 'nav.settings', shortcut: 'goSettings' },
 ]
 </script>
 
@@ -25,7 +28,7 @@ const items: { view: View; icon: typeof History; label: string; shortcut: string
       :class="ui.view === item.view && 'bg-ink text-paper'"
       :aria-current="ui.view === item.view ? 'page' : undefined"
       :aria-label="t(item.label)"
-      :title="`${t(item.label)} (${item.shortcut})`"
+      :title="withShortcut(t(item.label), item.shortcut)"
       @click="ui.go(item.view)"
     >
       <component :is="item.icon" :size="24" aria-hidden="true" />
@@ -40,7 +43,7 @@ const items: { view: View; icon: typeof History; label: string; shortcut: string
       type="button"
       class="icon-btn icon-btn-bare size-12"
       :aria-label="t('nav.palette')"
-      :title="`${t('nav.palette')} (Ctrl+P)`"
+      :title="withShortcut(t('nav.palette'), 'palette')"
       @click="ui.paletteOpen = true"
     >
       <Command :size="24" aria-hidden="true" />

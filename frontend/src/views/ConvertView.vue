@@ -10,25 +10,19 @@ import OptionsPanel from '../components/OptionsPanel.vue'
 import PaneSplitter from '../components/PaneSplitter.vue'
 import ViewHeader from '../components/ViewHeader.vue'
 import { useQueueStore } from '../stores/queue'
-import { useDownload } from '../composables/useDownload'
+import { useDownloadAll } from '../composables/useDownloadAll'
+import { useShortcuts } from '../composables/useShortcuts'
 
 defineProps<{ dragging: boolean }>()
 const emit = defineEmits<{ pick: [] }>()
 const queue = useQueueStore()
 const { t } = useI18n()
-const { downloadFile, downloadArchive } = useDownload()
+const { canDownload, downloadAll } = useDownloadAll()
+const { withShortcut } = useShortcuts()
 
 /** Altura da fila, em % da área central. */
 const queueHeight = ref(40)
 const clearable = computed(() => queue.items.some((i) => ['done', 'error', 'cancelled'].includes(i.status)))
-const finished = computed(() => queue.items.filter((i) => i.status === 'done' && i.jobId))
-
-/** Um único arquivo vai direto; vários vão em um ZIP, para o navegador não abrir um aviso por arquivo. */
-function downloadAll() {
-  const outputs = finished.value.flatMap((i) => i.report?.outputs ?? [])
-  const ids = finished.value.map((i) => i.jobId!)
-  void (outputs.length === 1 ? downloadFile(ids[0]!, outputs[0]!.name) : downloadArchive(ids))
-}
 </script>
 
 <template>
@@ -46,19 +40,19 @@ function downloadAll() {
             <QueueList />
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <button type="button" class="btn btn-ghost" :disabled="!clearable" @click="queue.clearFinished()">
+            <button type="button" class="btn btn-ghost" :disabled="!clearable" :title="withShortcut(t('queue.clearFinished'), 'clearFinished')" @click="queue.clearFinished()">
               {{ t('queue.clearFinished') }} <Eraser :size="20" aria-hidden="true" />
             </button>
-            <button type="button" class="btn" :title="`${t('import.choose')} (Ctrl+O)`" @click="emit('pick')">
+            <button type="button" class="btn" :title="withShortcut(t('import.choose'), 'addFiles')" @click="emit('pick')">
               {{ t('import.add') }} <FilePlus2 :size="20" aria-hidden="true" />
             </button>
-            <button type="button" class="btn btn-primary" :disabled="!finished.length" @click="downloadAll">
+            <button type="button" class="btn btn-primary" :disabled="!canDownload" :title="withShortcut(t('outputs.downloadAll'), 'downloadAll')" @click="downloadAll">
               {{ t('outputs.downloadAll') }} <FileDown :size="20" aria-hidden="true" />
             </button>
-            <button v-if="queue.running" type="button" class="btn" @click="queue.cancelAll()">
+            <button v-if="queue.running" type="button" class="btn" :title="withShortcut(t('queue.cancelAll'), 'cancelAll')" @click="queue.cancelAll()">
               {{ t('queue.cancelAll') }} <Square :size="20" aria-hidden="true" />
             </button>
-            <button type="button" class="btn btn-primary" :disabled="!queue.canConvert || queue.running" :title="`${t('queue.convertAll')} (Ctrl+Enter)`" @click="queue.convertAll()">
+            <button type="button" class="btn btn-primary" :disabled="!queue.canConvert || queue.running" :title="withShortcut(t('queue.convertAll'), 'convertAll')" @click="queue.convertAll()">
               {{ t('queue.convertAll') }} <RefreshCw :size="20" aria-hidden="true" />
             </button>
           </div>

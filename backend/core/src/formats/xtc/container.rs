@@ -294,7 +294,10 @@ pub struct XtcReader<R: Read + Seek + Send> {
 impl XtcReader<BufReader<File>> {
     pub fn open(path: &Path, limits: &Limits) -> Result<Self> {
         let file = File::open(path)?;
-        Self::new(BufReader::new(file), limits)
+        let mut reader = Self::new(BufReader::new(file), limits)?;
+        let metadata = std::mem::take(&mut reader.header.metadata);
+        reader.header.metadata = metadata.named_after(path);
+        Ok(reader)
     }
 }
 

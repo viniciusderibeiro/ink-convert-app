@@ -6,7 +6,7 @@
 
 Com o aplicativo [em execução](instalacao.md), abra http://localhost:8480.
 
-1. **Adicione os arquivos.** Arraste para a página ou clique na área tracejada (`Ctrl+O`). Com a fila aberta, use
+1. **Adicione os arquivos.** Arraste para a página ou clique na área tracejada (`Alt+Shift+O`). Com a fila aberta, use
    **Adicionar arquivos**.
 2. **Escolha o aparelho e o formato de saída** no painel à direita. Só aparecem as opções que valem
    para a conversão escolhida.
@@ -111,11 +111,18 @@ realçados de novo, porque já estão prontos para a tela.
 
 | Atalho | Ação |
 | --- | --- |
-| `Ctrl+O` | Adicionar arquivos |
+| `Ctrl+I` | Paleta de comandos |
+| `Alt+Shift+O` | Adicionar arquivos |
 | `Ctrl+Enter` | Converter tudo |
-| `Ctrl+P` | Paleta de comandos |
-| `Alt+1`, `Alt+2`, `Alt+3` | Conversão, Histórico, Configurações |
+| `Alt+Shift+K` | Cancelar tudo |
+| `Alt+Shift+D` | Baixar tudo |
+| `Alt+Shift+L` | Limpar concluídos |
+| `Alt+Shift+1`, `2`, `3` | Conversão, Histórico, Configurações |
+| `Alt+Shift+M` | Alternar tema |
 | `↑` `↓`, `Delete` | Navegar na fila, remover o item |
+
+Mude ou retire qualquer um, menos os da última linha, em **Configurações > Atalhos de teclado**. Se o seu navegador já usar a combinação, a tela
+diz para quê e recomenda trocá-la ou retirá-la. No Firefox, é o caso de `Ctrl+I` (informações da página).
 
 ## Problemas comuns
 

@@ -120,3 +120,16 @@ Legenda: `[ ]` Backlog · `[~]` Em andamento · `[x]` Concluído
 - [x] C92 **Converter tudo** inclui os concluídos em outro formato
 - [x] C93 Botão para redefinir todas as opções, fixo no fim do painel
 - [x] C95 BMP fora dos formatos de saída
+
+## Etapa 13 — Metadados e aparelhos
+- [x] C96 Metadados completos em EPUB, PDF, XTC e XTCH; sem título conhecido, vale o nome do arquivo
+- [x] C97 Capítulos em TXT, em texto de OCR e em EPUB que só os indica no sumário
+- [x] C98 Catálogo de aparelhos por marca, com extensões e opções próprias
+- [ ] C99 Incluir Kindle e Kobo no catálogo, com as telas conferidas
+
+## Etapa 14 — Atalhos, idiomas e licenças
+- [x] C100 Paleta em `Ctrl+I`; atalhos configuráveis, com aviso quando o navegador usa a combinação
+- [x] C101 Interface pronta para outros idiomas, inclusive plurais, datas, erros e avisos do servidor
+- [x] C102 Licenças conferidas, avisos de copyright nas imagens e tecnologias em Configurações
+- [x] C103 Uma única pasta `assets`, na raiz
+- [ ] C104 Traduções: inglês, russo, japonês e espanhol

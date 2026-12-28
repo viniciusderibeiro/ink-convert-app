@@ -37,7 +37,7 @@ A escrita de PDF a partir de imagens, de EPUB e dos formatos Xteink é própria 
 | Vite | Servidor de desenvolvimento e build |
 | Pinia | Estado: fila, preferências e histórico |
 | Tailwind CSS 4 | Estilos e temas |
-| vue-i18n | Textos em português, prontos para tradução |
+| vue-i18n | Textos em português, prontos para outros idiomas ([como incluir](idiomas.md)) |
 | TanStack Virtual, Lucide | Listas longas e ícones |
 
 ## Qualidade

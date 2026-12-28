@@ -14,7 +14,7 @@ fn missing_files_use_defaults() {
     assert_eq!(s.load_settings(), Settings::default());
     assert!(s.load::<HistoryFile>(HISTORY_FILE).entries.is_empty());
     assert_eq!(s.load_profiles(), default_profiles());
-    assert!(s.dir.join(PROFILES_FILE).exists());
+    assert!(!s.dir.join(PROFILES_FILE).exists());
 }
 
 #[test]
@@ -187,4 +187,50 @@ fn desktop_settings_are_still_readable() {
     )
     .unwrap();
     assert_eq!(s.load_settings().theme, Theme::Light);
+}
+
+#[test]
+fn old_profile_copies_stop_hiding_new_devices() {
+    let (_d, s) = store();
+    let path = s.dir.join(PROFILES_FILE);
+    // Como a versão anterior gravava: só o X4 Classic existia e o usuário criou outro.
+    let mut old = serde_json::to_value(default_profiles()).unwrap();
+    old["version"] = 1.into();
+    old["profiles"][1]["id"] = "meu".into();
+    std::fs::write(&path, old.to_string()).unwrap();
+    let profiles = s.load_profiles();
+    assert!(profiles.find("meu").is_some());
+    for built_in in default_profiles().profiles {
+        assert_eq!(profiles.find(&built_in.id), Some(&built_in));
+    }
+    let saved: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(saved["version"], 2);
+    assert_eq!(saved["profiles"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn invalid_profiles_file_is_ignored_and_kept() {
+    let (_d, s) = store();
+    let path = s.dir.join(PROFILES_FILE);
+    std::fs::write(&path, "{ quebrado").unwrap();
+    assert_eq!(s.load_profiles(), default_profiles());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ quebrado");
+}
+
+#[test]
+fn shortcuts_are_kept_within_limits() {
+    let (_d, s) = store();
+    let mut st = Settings::default();
+    st.shortcuts.insert("palette".into(), "Ctrl+I".into());
+    st.shortcuts.insert("addFiles".into(), String::new());
+    s.save_settings(&st).unwrap();
+    assert_eq!(s.load_settings().shortcuts, st.shortcuts);
+    st.shortcuts.insert("x".repeat(500), "Ctrl+J".into());
+    st.shortcuts
+        .extend((0..200).map(|i| (format!("z{i}"), "Ctrl+J".into())));
+    s.save_settings(&st).unwrap();
+    let kept = s.load_settings().shortcuts;
+    assert_eq!(kept.len(), MAX_SHORTCUTS);
+    assert_eq!(kept["palette"], "Ctrl+I");
 }
