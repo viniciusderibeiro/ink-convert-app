@@ -6,7 +6,7 @@ vi.mock('../services/apiClient', () => ({ api: { planWarnings: (...a: unknown[])
 import { nextTick } from 'vue'
 import OptionsPanel from './OptionsPanel.vue'
 import { useQueueStore } from '../stores/queue'
-import { useSettingsStore } from '../stores/settings'
+import { defaultOptions, useSettingsStore } from '../stores/settings'
 import { freshPinia, mountApp, profile, queueItem } from '../test/helpers'
 
 function setup(item = queueItem()) {
@@ -59,19 +59,38 @@ describe('OptionsPanel', () => {
     expect(planWarnings).toHaveBeenCalledWith('pdf', true, expect.objectContaining({ target: 'xtch' }))
   })
 
+  it('resets every option of the panel, with the button at the end', async () => {
+    const { settings, w } = setup()
+    const { options } = settings.settings
+    settings.profiles.push({ ...profile, id: 'outro' })
+    settings.settings.profileId = 'outro'
+    options.ocr.enabled = false
+    options.image.contrast = 40
+    options.pdfLayout = 'page'
+    options.text.fontSize = 14
+    options.target = 'xtc'
+    await nextTick()
+    await w.get('input:not([type])').setValue('Rascunho')
+    await w.findAll('button').at(-1)!.trigger('click')
+    expect(w.get<HTMLInputElement>('input:not([type])').element.value).toBe('')
+    expect(settings.settings.options).toEqual(defaultOptions())
+    expect(settings.settings.profileId).toBe(profile.id)
+  })
+
   it('applies the chosen preset and shows "Nenhum" after another change', async () => {
     const { settings, w } = setup()
     const options = JSON.parse(JSON.stringify(settings.settings.options))
     options.image.contrast = 40
     settings.presets = [{ id: 'p1', name: 'Suave', profileId: profile.id, options }]
     await nextTick()
-    const select = w.findAll('select').at(-1)!
-    expect(select.element.value).toBe('')
-    await select.setValue('p1')
+    const select = w.findAll('[role=combobox]').at(-1)!
+    expect(select.text()).toBe('Nenhum')
+    await select.trigger('click')
+    await w.findAll('[role=option]').at(-1)!.trigger('click')
     expect(settings.settings.options.image.contrast).toBe(40)
-    expect(select.element.value).toBe('p1')
+    expect(select.text()).toBe('Suave')
     settings.settings.options.image.contrast = 10
     await nextTick()
-    expect(select.element.value).toBe('')
+    expect(select.text()).toBe('Nenhum')
   })
 })

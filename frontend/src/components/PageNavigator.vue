@@ -17,12 +17,12 @@ function onTyped(e: Event) {
 </script>
 
 <template>
-  <div class="flex items-center gap-2.5">
+  <div class="flex items-center gap-2">
     <span class="tabular-nums" role="status">{{ t('preview.pageOf', { page: page + 1, total }) }}</span>
-    <button type="button" class="icon-btn" :aria-label="t('preview.previous')" :title="t('preview.previous')" :disabled="page === 0" @click="emit('go', page - 1)"><ChevronLeft :size="18" /></button>
+    <button type="button" class="icon-btn" :aria-label="t('preview.previous')" :title="t('preview.previous')" :disabled="page === 0" @click="emit('go', page - 1)"><ChevronLeft :size="20" /></button>
     <input
       type="number"
-      class="input page-input w-14 px-1 text-center"
+      class="input page-input w-16 px-1 text-center"
       min="1"
       :max="total"
       :placeholder="String(page + 1)"
@@ -30,7 +30,7 @@ function onTyped(e: Event) {
       :title="t('preview.goTo')"
       @change="onTyped"
     />
-    <button type="button" class="icon-btn" :aria-label="t('preview.next')" :title="t('preview.next')" :disabled="page >= total - 1" @click="emit('go', page + 1)"><ChevronRight :size="18" /></button>
+    <button type="button" class="icon-btn" :aria-label="t('preview.next')" :title="t('preview.next')" :disabled="page >= total - 1" @click="emit('go', page + 1)"><ChevronRight :size="20" /></button>
   </div>
 </template>
 

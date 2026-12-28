@@ -37,7 +37,7 @@ function onKey(e: KeyboardEvent, options: { value: T; disabled?: boolean }[]) {
         :tabindex="model === o.value ? 0 : -1"
         :disabled="o.disabled"
         :title="o.title"
-        class="h-7 min-w-0 flex-auto cursor-pointer truncate rounded-[2px] px-1.5 text-[12px] disabled:text-mist"
+        class="h-8 min-w-0 flex-auto cursor-pointer truncate rounded-[2px] px-2 text-xs disabled:text-mist"
         :class="model === o.value ? 'bg-ink text-paper' : 'hover:bg-fill hover:text-fill-ink'"
         @click="model = o.value"
       >

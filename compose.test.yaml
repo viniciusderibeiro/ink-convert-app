@@ -59,6 +59,9 @@ services:
     ipc: host
     environment:
       BASE_URL: http://inkconvert:8080
+      FIXTURES: /fixtures
+    volumes:
+      - ./backend/core/tests/fixtures:/fixtures:ro
     depends_on:
       frontend:
         condition: service_healthy

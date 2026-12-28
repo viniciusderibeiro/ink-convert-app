@@ -11,7 +11,8 @@ async function add(page: Page, ...files: ReturnType<typeof txt>[]) {
 }
 
 async function chooseTarget(page: Page, format: string) {
-  await page.getByLabel('Formato de saída').selectOption({ label: format })
+  await page.getByRole('combobox', { name: 'Formato de saída' }).click()
+  await page.getByRole('option', { name: format, exact: true }).click()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -54,6 +55,23 @@ test('baixa vários resultados em um ZIP e os mantém no histórico', async ({ p
     page.getByRole('button', { name: 'Baixar dois.epub' }).first().click(),
   ])
   expect(again.suggestedFilename()).toBe('dois.epub')
+})
+
+test('converte um arquivo já concluído para outro formato', async ({ page }) => {
+  await add(page, txt('um.txt'), txt('dois.txt', 'Outro texto.'))
+  await expect(page.getByText('Pronto', { exact: true })).toHaveCount(2)
+  await chooseTarget(page, 'XTCH')
+  await convertButton(page).click()
+  await expect(page.getByText('Concluído', { exact: true })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: /^Converter para/ })).toHaveCount(0)
+  await chooseTarget(page, 'EPUB')
+  await page.getByRole('option', { name: /dois\.txt/ }).getByRole('button', { name: 'Converter para EPUB' }).click()
+  await expect(page.getByRole('button', { name: 'Baixar dois.epub' }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Baixar um.xtch' }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Converter para EPUB' })).toHaveCount(1)
+  await convertButton(page).click()
+  await expect(page.getByRole('button', { name: 'Baixar um.epub' }).first()).toBeVisible()
+  await expect(convertButton(page)).toBeDisabled()
 })
 
 test('aceita arquivos arrastados e recusa conteúdo que não corresponde à extensão', async ({ page }) => {

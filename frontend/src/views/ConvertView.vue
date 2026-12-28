@@ -19,7 +19,7 @@ const { t } = useI18n()
 const { downloadFile, downloadArchive } = useDownload()
 
 /** Altura da fila, em % da área central. */
-const queueHeight = ref(50)
+const queueHeight = ref(40)
 const clearable = computed(() => queue.items.some((i) => ['done', 'error', 'cancelled'].includes(i.status)))
 const finished = computed(() => queue.items.filter((i) => i.status === 'done' && i.jobId))
 
@@ -37,10 +37,10 @@ function downloadAll() {
       <ViewHeader :title="t('queue.title')" :count="queue.counts.total" />
 
       <div v-if="!queue.items.length" class="min-h-0 flex-1 p-4">
-        <DropZone class="h-full max-h-[410px]" :active="dragging" @pick="emit('pick')" />
+        <DropZone class="h-full max-h-96" :active="dragging" @pick="emit('pick')" />
       </div>
       <div v-else class="flex min-h-0 flex-1 flex-col">
-        <section class="flex min-h-[170px] shrink-0 flex-col gap-3 px-4 pt-4 pb-2" :style="{ height: `${queueHeight}%` }" :aria-label="t('queue.title')">
+        <section class="flex min-h-48 shrink-0 flex-col gap-3 px-4 pt-4 pb-3" :style="{ height: `${queueHeight}%` }" :aria-label="t('queue.title')">
           <p v-if="queue.ignored" class="notice" role="status">{{ t('import.unsupported', queue.ignored) }}</p>
           <div class="min-h-0 flex-1 rounded border-[3px] border-dashed border-ink p-2" :class="dragging && 'bg-mist'">
             <QueueList />
@@ -56,7 +56,7 @@ function downloadAll() {
               {{ t('outputs.downloadAll') }} <FileDown :size="20" aria-hidden="true" />
             </button>
             <button v-if="queue.running" type="button" class="btn" @click="queue.cancelAll()">
-              {{ t('queue.cancelAll') }} <Square :size="18" aria-hidden="true" />
+              {{ t('queue.cancelAll') }} <Square :size="20" aria-hidden="true" />
             </button>
             <button type="button" class="btn btn-primary" :disabled="!queue.canConvert || queue.running" :title="`${t('queue.convertAll')} (Ctrl+Enter)`" @click="queue.convertAll()">
               {{ t('queue.convertAll') }} <RefreshCw :size="20" aria-hidden="true" />
@@ -64,7 +64,8 @@ function downloadAll() {
           </div>
         </section>
         <PaneSplitter v-model="queueHeight" :label="t('preview.resize')" />
-        <div class="flex min-h-0 flex-1 flex-col">
+        <!-- Lado a lado, os detalhes não tiram altura da prévia. -->
+        <div class="flex min-h-0 flex-1 flex-col xl:flex-row">
           <QueueItemPanel v-if="queue.selected && (queue.selected.error || queue.selected.report || queue.selected.inputs.length > 1 || queue.selected.status === 'needsPassword')" :item="queue.selected" />
           <PreviewPane />
         </div>

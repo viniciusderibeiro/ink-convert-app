@@ -113,4 +113,10 @@ Legenda: `[ ]` Backlog · `[~]` Em andamento · `[x]` Concluído
 - [x] C84 Paleta monocromática, fonte Lexend e ícone novo
 - [x] C85 Componentes da interface na nova identidade
 - [x] C86 Página digitada, zoom e divisória ajustável na pré-visualização
-- [x] C87 Efeito de tela e-ink, com opção para desligar
+- [x] C88 Tamanhos de textos, ícones e espaços pelos tokens do Figma
+- [x] C89 Converter um arquivo concluído para outro formato
+- [x] C90 Quadros da prévia no formato do aparelho, ajustados à altura da divisória
+- [x] C91 Seletor com lista própria e borda
+- [x] C92 **Converter tudo** inclui os concluídos em outro formato
+- [x] C93 Botão para redefinir todas as opções, fixo no fim do painel
+- [x] C95 BMP fora dos formatos de saída

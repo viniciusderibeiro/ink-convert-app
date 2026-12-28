@@ -37,14 +37,12 @@ fn save_is_atomic_and_round_trips() {
     // history_limit abaixo do mínimo → 50
     let st = Settings {
         theme: Theme::Dark,
-        refresh_effect: false,
         history_limit: 10,
         ..Default::default()
     };
     s.save_settings(&st).unwrap();
     let back = s.load_settings();
     assert_eq!(back.theme, Theme::Dark);
-    assert!(!back.refresh_effect);
     assert_eq!(back.history_limit, HISTORY_MIN);
     assert!(!s.dir.join("settings.json.tmp").exists());
 }
@@ -69,11 +67,15 @@ fn v3_dark_default_becomes_the_paper_theme() {
         (r#"{"schemaVersion":3,"theme":"dark"}"#, Theme::Light),
         (r#"{"schemaVersion":3,"theme":"system"}"#, Theme::System),
         (r#"{"schemaVersion":4,"theme":"dark"}"#, Theme::Dark),
+        // Opção que deixou de existir: é ignorada.
+        (
+            r#"{"schemaVersion":4,"theme":"dark","refreshEffect":true}"#,
+            Theme::Dark,
+        ),
     ] {
         std::fs::write(s.dir.join(SETTINGS_FILE), saved).unwrap();
         let st = s.load_settings();
         assert_eq!(st.theme, expected, "{saved}");
-        assert!(st.refresh_effect);
     }
 }
 

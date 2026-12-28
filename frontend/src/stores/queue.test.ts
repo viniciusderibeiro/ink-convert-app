@@ -167,6 +167,38 @@ describe('queue store', () => {
     expect(api.convert.mock.calls.map((c) => c[1].options.target)).toEqual(['xtch', 'xtch'])
   })
 
+  it('converts only the chosen finished item to the new format', async () => {
+    const q = useQueueStore()
+    await q.addFiles([file('um.pdf'), file('dois.pdf')])
+    api.convert.mockImplementation(async () => report('x.xtch'))
+    await q.convertAll()
+    const other = q.items[1]!.jobId
+    useSettingsStore().setTarget('epub')
+    await q.retry(q.items[0]!.id)
+    expect(api.convert).toHaveBeenCalledTimes(3)
+    expect(api.convert.mock.calls[2]![1]).toMatchObject({ inputs: ['id-um.pdf'], options: { target: 'epub' } })
+    expect(api.uploadFile).toHaveBeenCalledTimes(2)
+    expect(q.items.map((i) => i.status)).toEqual(['done', 'done'])
+    expect(q.items[1]!.jobId).toBe(other)
+  })
+
+  it('converts everything again after the format changes, but not when it stays the same', async () => {
+    const q = useQueueStore()
+    await q.addFiles([file('um.pdf'), file('dois.pdf')])
+    api.convert.mockImplementation(async () => report('x.xtch'))
+    await q.convertAll()
+    expect(q.canConvert).toBe(false)
+    useSettingsStore().setTarget('epub')
+    expect(q.canConvert).toBe(true)
+    await q.retry(q.items[0]!.id)
+    expect(q.canConvert).toBe(true)
+    await q.convertAll()
+    // Só o segundo ainda estava no formato antigo.
+    expect(api.convert).toHaveBeenCalledTimes(4)
+    expect(api.convert.mock.calls[3]![1]).toMatchObject({ inputs: ['id-dois.pdf'], options: { target: 'epub' } })
+    expect(q.canConvert).toBe(false)
+  })
+
   it('runs an item retried during another conversion', async () => {
     const q = useQueueStore()
     await q.addFiles([file('um.pdf'), file('dois.pdf')])

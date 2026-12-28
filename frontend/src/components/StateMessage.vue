@@ -25,7 +25,7 @@ const icon = computed(
     :aria-busy="kind === 'loading'"
   >
     <component :is="icon" :class="kind === 'loading' && 'spin'" :size="compact ? 24 : 40" aria-hidden="true" />
-    <p class="text-[16px]">{{ title }}</p>
+    <p class="text-base">{{ title }}</p>
     <p v-if="hint" class="max-w-sm text-soft">{{ hint }}</p>
     <div v-if="$slots.default" class="mt-2"><slot /></div>
   </div>

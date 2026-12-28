@@ -17,28 +17,28 @@ Abra **http://localhost:8480**. A primeira montagem baixa as imagens e compila o
 
 ## Parar e iniciar
 
-| Comando | Efeito |
-| --- | --- |
-| `docker compose down` | Para o aplicativo; preferências, presets, histórico e resultados são mantidos |
-| `docker compose up -d` | Inicia de novo, sem recompilar |
-| `docker compose logs -f` | Mostra os registros do servidor |
-| `docker compose down -v` | Para e **apaga todos os dados** do aplicativo |
+| Comando                  | Efeito                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `docker compose down`    | Para o aplicativo; preferências, presets, histórico e resultados são mantidos |
+| `docker compose up -d`   | Inicia de novo, sem recompilar                                                |
+| `docker compose logs -f` | Mostra os registros do servidor                                               |
+| `docker compose down -v` | Para e **apaga todos os dados** do aplicativo                                 |
 
 ## Atualizar
 
-Baixe a versão nova do código (por exemplo, com `git pull`) e execute `docker compose up -d --build`. Os dados são
+Baixe a versão nova do código com `git pull` e execute `docker compose up -d --build`. Os dados são
 mantidos. A versão em uso aparece em **Configurações → Sobre**.
 
 ## Ajustar
 
 Copie `.env.example` para `.env`, altere o que precisar e execute `docker compose up -d`.
 
-| Variável | Padrão | Para que serve |
-| --- | --- | --- |
-| `INKCONVERT_PORT` | `8480` | Porta no navegador, se a 8480 já estiver em uso |
-| `INKCONVERT_RETENTION_HOURS` | `24` | Horas até apagar do servidor os arquivos enviados e convertidos |
-| `INKCONVERT_CPUS`, `INKCONVERT_MEMORY` | `4`, `4g` | Limites do contêiner que converte |
-| `INKCONVERT_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Nomes pelos quais o aplicativo aceita ser acessado |
+| Variável                               | Padrão                      | Para que serve                                                  |
+| -------------------------------------- | --------------------------- | --------------------------------------------------------------- |
+| `INKCONVERT_PORT`                      | `8480`                      | Porta no navegador, se a 8480 já estiver em uso                 |
+| `INKCONVERT_RETENTION_HOURS`           | `24`                        | Horas até apagar do servidor os arquivos enviados e convertidos |
+| `INKCONVERT_CPUS`, `INKCONVERT_MEMORY` | `4`, `4g`                   | Limites do contêiner que converte                               |
+| `INKCONVERT_ALLOWED_HOSTS`             | `localhost,127.0.0.1,[::1]` | Nomes pelos quais o aplicativo aceita ser acessado              |
 
 O aplicativo atende só o próprio computador. Ele não tem login: não o exponha à rede ou à internet.
 

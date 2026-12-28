@@ -11,6 +11,7 @@ import type {
   Settings,
   Theme,
 } from '../types/api'
+import { TARGET_FORMATS } from '../types/api'
 import { describeError } from '../i18n'
 
 export function defaultOptions(): ConvertOptions {
@@ -47,7 +48,6 @@ export function defaultSettings(): Settings {
   return {
     schemaVersion: 4,
     theme: 'light',
-    refreshEffect: true,
     historyLimit: 200,
     profileId: 'xteink-x4-classic',
     options: defaultOptions(),
@@ -63,6 +63,11 @@ export function defaultSettings(): Settings {
     },
     locale: 'pt-BR',
   }
+}
+
+/** Formatos de saída de um dispositivo, na ordem do perfil. */
+function targetsOf(profile: DeviceProfile) {
+  return profile.formats.filter((f) => TARGET_FORMATS.includes(f))
 }
 
 /** Aplica o tema no elemento raiz; "system" segue a preferência do sistema operacional. */
@@ -87,8 +92,7 @@ export const useSettingsStore = defineStore('settings', () => {
   )
   const options = computed(() => settings.value.options)
 
-  /** Formatos que o dispositivo aceita, na ordem do perfil. */
-  const allowedFormats = computed<Format[]>(() => profile.value?.formats ?? [])
+  const allowedFormats = computed<Format[]>(() => (profile.value ? targetsOf(profile.value) : []))
 
   async function load() {
     try {
@@ -100,6 +104,8 @@ export const useSettingsStore = defineStore('settings', () => {
       settings.value = s
       profiles.value = p.profiles
       presets.value = pr
+      // Preferências antigas podem trazer um formato que saiu da lista.
+      setProfile(s.profileId)
       loadError.value = null
     } catch (e) {
       loadError.value = describeError(e)
@@ -151,11 +157,6 @@ export const useSettingsStore = defineStore('settings', () => {
     scheduleSave(0)
   }
 
-  function setRefreshEffect(on: boolean) {
-    settings.value.refreshEffect = on
-    scheduleSave(0)
-  }
-
   function setTarget(format: Format) {
     settings.value.options.target = format
   }
@@ -163,9 +164,15 @@ export const useSettingsStore = defineStore('settings', () => {
   function setProfile(id: string) {
     settings.value.profileId = id
     const p = profiles.value.find((x) => x.id === id)
-    if (p && !p.formats.includes(settings.value.options.target)) {
+    if (p && !targetsOf(p).includes(settings.value.options.target)) {
       settings.value.options.target = p.defaultFormat
     }
+  }
+
+  /** Volta tudo o que está no painel de opções ao recomendado. Os presets salvos continuam. */
+  function resetOptions() {
+    settings.value.options = defaultOptions()
+    setProfile(defaultSettings().profileId)
   }
 
   async function savePreset(name: string) {
@@ -213,9 +220,9 @@ export const useSettingsStore = defineStore('settings', () => {
     save,
     scheduleSave,
     setTheme,
-    setRefreshEffect,
     setTarget,
     setProfile,
+    resetOptions,
     savePreset,
     applyPreset,
     deletePreset,

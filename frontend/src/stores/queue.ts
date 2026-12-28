@@ -58,7 +58,7 @@ export interface QueueItem {
 }
 
 const FINISHED: ItemStatus[] = ['done', 'cancelled', 'error', 'invalid']
-const RUNNABLE: ItemStatus[] = ['ready', 'cancelled', 'error']
+const RUNNABLE: ItemStatus[] = ['ready', 'done', 'cancelled', 'error']
 /** Estados em que os arquivos do item estão em uso e a ordem não pode mudar. */
 const BUSY: ItemStatus[] = ['uploading', 'inspecting', 'queued', 'converting']
 /** Falhas que não dizem respeito ao conteúdo do arquivo: vale tentar de novo. */
@@ -93,7 +93,11 @@ export const useQueueStore = defineStore('queue', () => {
     }
     return c
   })
-  const canConvert = computed(() => items.value.some((i) => i.status === 'ready'))
+  /** Já convertido, mas para um formato diferente do escolhido agora. */
+  function isOutdated(item: QueueItem) {
+    return item.status === 'done' && !!item.job && item.job.options.target !== useSettingsStore().settings.options.target
+  }
+  const canConvert = computed(() => items.value.some((i) => i.status === 'ready' || isOutdated(i)))
 
   function find(id: string) {
     return items.value.find((i) => i.id === id)
@@ -337,9 +341,13 @@ export const useQueueStore = defineStore('queue', () => {
 
   async function convertAll() {
     if (running.value) return
-    await start(items.value.filter((i) => i.status === 'ready').map((i) => i.id))
+    const chosen = items.value.filter((i) => i.status === 'ready' || isOutdated(i))
+    // Os já convertidos podem ter perdido o envio no servidor: confere antes, como em `retry`.
+    for (const item of chosen) if (item.status === 'done') await inspect(item)
+    await start(chosen.map((i) => i.id))
   }
 
+  /** Converte só este item, com as opções atuais; se já terminou, confere antes se o envio ainda existe. */
   async function retry(id: string) {
     const item = find(id)
     if (!item || !RUNNABLE.includes(item.status)) return
@@ -381,6 +389,7 @@ export const useQueueStore = defineStore('queue', () => {
     ignored,
     counts,
     canConvert,
+    isOutdated,
     addFiles,
     unlock,
     remove,

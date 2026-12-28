@@ -31,8 +31,13 @@ export const useHistoryStore = defineStore('history', () => {
   }
 
   async function clear() {
-    await api.clearHistory()
-    entries.value = []
+    try {
+      await api.clearHistory()
+      entries.value = []
+      error.value = null
+    } catch (e) {
+      error.value = describeError(e)
+    }
   }
 
   return { entries, filtered, loading, error, filter, load, clear }

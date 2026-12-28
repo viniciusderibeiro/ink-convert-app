@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus, TriangleAlert } from '@lucide/vue'
+import { Plus, RotateCcw, TriangleAlert } from '@lucide/vue'
 import SegmentedField from './fields/SegmentedField.vue'
 import SelectField from './fields/SelectField.vue'
 import RangeField from './fields/RangeField.vue'
@@ -33,8 +33,8 @@ const show = computed(() => ({
   pdfLayout: targetPaged.value && source.value === 'pdf',
   // XTC e XTCH já têm os tons finais: realçar de novo só degradaria a página.
   enhance: targetPaged.value && source.value !== 'xtc' && source.value !== 'xtch',
-  threshold: target.value === 'xtc' || (opts.value.depth === 'mono' && ['pdf', 'bmp'].includes(target.value)),
-  depth: target.value === 'pdf' || target.value === 'bmp',
+  threshold: target.value === 'xtc' || (opts.value.depth === 'mono' && target.value === 'pdf'),
+  depth: target.value === 'pdf',
   chapters: ['xtc', 'xtch', 'pdf'].includes(target.value),
   text: targetPaged.value && (sourceIsText.value || pdfReflow.value || !source.value),
   ocr: !targetPaged.value && (sourcePaged.value || !source.value),
@@ -107,6 +107,11 @@ async function savePreset() {
   await settings.savePreset(name)
   presetName.value = ''
 }
+/** Volta ao recomendado tudo o que está no painel, inclusive o nome de preset ainda não salvo. */
+function reset() {
+  settings.resetOptions()
+  presetName.value = ''
+}
 /** Escolher um preset já o aplica; mudar qualquer opção depois volta o seletor para "Nenhum". */
 const presetModel = computed({
   get: () =>
@@ -119,9 +124,9 @@ const presetModel = computed({
 </script>
 
 <template>
-  <aside class="flex w-[280px] shrink-0 flex-col border-l-2 border-ink" :aria-label="t('options.title')">
-    <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-5">
-      <h2 class="section-title -mb-2">{{ t('options.title') }}</h2>
+  <aside class="flex w-72 2xl:w-80 shrink-0 flex-col border-l-2 border-ink" :aria-label="t('options.title')">
+    <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+      <h2 class="title -mb-2">{{ t('options.title') }}</h2>
       <p v-if="!settings.profile" class="text-soft">{{ t('common.loading') }}</p>
       <template v-else>
         <!-- Dispositivo e formato -->
@@ -185,10 +190,10 @@ const presetModel = computed({
         </div>
 
         <!-- Avisos -->
-        <div v-if="warnings.length" class="notice flex flex-col gap-1.5" role="note">
-          <span class="flex items-center gap-1.5 font-semibold"><TriangleAlert :size="16" /> {{ t('options.warnings') }}</span>
+        <div v-if="warnings.length" class="notice flex flex-col gap-2" role="note">
+          <span class="flex items-center gap-2 font-semibold"><TriangleAlert :size="16" /> {{ t('options.warnings') }}</span>
           <ul class="flex flex-col gap-1">
-            <li v-for="w in warnings" :key="w.code" class="text-[12px]">{{ w.message }}</li>
+            <li v-for="w in warnings" :key="w.code" class="text-xs">{{ w.message }}</li>
           </ul>
         </div>
 
@@ -202,14 +207,20 @@ const presetModel = computed({
           </div>
           <form class="flex flex-col gap-2" @submit.prevent="savePreset">
             <label for="opt-preset-name" class="field-label">{{ t('options.presetName') }}</label>
-            <div class="flex gap-3">
+            <div class="flex gap-2">
               <input id="opt-preset-name" v-model="presetName" class="input" :placeholder="t('options.presetExample')" maxlength="80" />
-              <button type="submit" class="icon-btn" :disabled="!presetName.trim()" :aria-label="t('options.savePreset')" :title="t('options.savePreset')"><Plus :size="22" /></button>
+              <button type="submit" class="icon-btn" :disabled="!presetName.trim()" :aria-label="t('options.savePreset')" :title="t('options.savePreset')"><Plus :size="20" /></button>
             </div>
           </form>
           <SelectField v-model="presetModel" :options="presetOptions" :label="t('options.preset')" :disabled="!settings.presets.length" />
         </div>
       </template>
+    </div>
+    <!-- Fora da área que rola: fica sempre visível no fim do painel. -->
+    <div v-if="settings.profile" class="flex shrink-0 flex-col border-t-2 border-ink p-4">
+      <button type="button" class="btn" :title="t('options.resetHint')" @click="reset">
+        {{ t('options.reset') }} <RotateCcw :size="20" aria-hidden="true" />
+      </button>
     </div>
   </aside>
 </template>

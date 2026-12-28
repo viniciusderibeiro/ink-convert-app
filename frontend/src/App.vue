@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppSidebar from './components/AppSidebar.vue'
 import CommandPalette, { type PaletteCommand } from './components/CommandPalette.vue'
-import EinkRefresh from './components/EinkRefresh.vue'
 import StateMessage from './components/StateMessage.vue'
 import ToastMessage from './components/ToastMessage.vue'
 import ConvertView from './views/ConvertView.vue'
@@ -113,7 +112,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="relative isolate flex h-full bg-paper">
+  <div class="flex h-full">
     <input ref="picker" type="file" multiple class="hidden" :accept="accept" :aria-label="t('import.choose')" @change="onPicked" />
     <AppSidebar />
     <StateMessage v-if="!settings.loaded" class="flex-1" kind="loading" :title="t('common.loading')" />
@@ -127,6 +126,5 @@ onBeforeUnmount(() => {
     </template>
     <CommandPalette v-model:open="ui.paletteOpen" :commands="commands" />
     <ToastMessage v-if="ui.toast" :kind="ui.toast.kind" :text="ui.toast.text" />
-    <EinkRefresh :trigger="ui.view" />
   </div>
 </template>

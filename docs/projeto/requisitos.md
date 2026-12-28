@@ -91,7 +91,6 @@ A interface imita a tela e-ink de um leitor, como papel digital. Detalhes em [id
 
 - Só preto, branco e dois cinzas. Tema claro como padrão, com opção escura (invertida) e de sistema.
 - Barra lateral estreita, painel central e painel de opções à direita.
-- Piscada suave de tela e-ink ao trocar de tela ou de página, que pode ser desligada.
 - Paleta de comandos (`Ctrl/Cmd + P`) e atalhos de teclado.
 - Estados vazios, de carregamento, de sucesso e de erro em todas as telas.
 - Navegação por teclado, foco visível e contraste adequado.

@@ -1,6 +1,6 @@
 # InkConvert
 
-Aplicativo **web** de código aberto que converte documentos entre PDF, XTC, XTCH, EPUB, TXT e BMP, em
+Aplicativo **web** de código aberto que converte documentos entre PDF, XTC, XTCH, EPUB e TXT (e lê BMP), em
 qualquer direção, com saída otimizada para os leitores e-ink **Xteink** (X4 Classic e X4 Pro, 480 × 800).
 
 Você o executa no seu computador, em contêineres do Docker, e usa pelo navegador. Os documentos não saem da
@@ -19,22 +19,18 @@ o que já está pronto. Para parar: `docker compose down`.
 
 ## Documentação
 
-| Tópico | O que você encontra |
-| --- | --- |
-| [Instalar e atualizar](docs/instalacao.md) | Iniciar, parar, configurar e passar para uma versão nova |
-| [Como utilizar](docs/como-utilizar.md) | Converter, baixar arquivos, atalhos e problemas comuns |
-| [Formatos](docs/formatos.md) | O que cada formato gera e o que se perde em cada conversão |
-| [Tecnologias](docs/tecnologias.md) | Linguagens, bibliotecas, contêineres e o papel de cada um |
-| [Desenvolvimento](docs/desenvolvimento.md) | Executar com recarga automática e testar, só com o Docker |
-| [Estrutura do projeto](docs/estrutura.md) | Onde fica cada parte do código e as convenções de teste |
-| [Identidade visual](docs/identidade-visual.md) | Cores, componentes e o efeito de tela e-ink |
-| [Segurança e dados](docs/seguranca.md) | Validações, limites e o que o aplicativo guarda |
-| [Licenças de terceiros](docs/licencas.md) | Componentes usados e suas licenças |
-
-Para quem acompanha o projeto: [requisitos](docs/projeto/requisitos.md),
-[decisões](docs/projeto/decisoes.md), [quadro de tarefas](docs/projeto/kanban.md) e
-[roteiro de teste no aparelho](docs/roteiro-aparelho.md).
+| Tópico                                         | O que você encontra                                        |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| [Instalar e atualizar](docs/instalacao.md)     | Iniciar, parar, configurar e passar para uma versão nova   |
+| [Como utilizar](docs/como-utilizar.md)         | Converter, baixar arquivos, atalhos e problemas comuns     |
+| [Formatos](docs/formatos.md)                   | O que cada formato gera e o que se perde em cada conversão |
+| [Tecnologias](docs/tecnologias.md)             | Linguagens, bibliotecas, contêineres e o papel de cada um  |
+| [Desenvolvimento](docs/desenvolvimento.md)     | Executar com recarga automática e testar, só com o Docker  |
+| [Estrutura do projeto](docs/estrutura.md)      | Onde fica cada parte do código e as convenções de teste    |
+| [Identidade visual](docs/identidade-visual.md) | Cores, componentes e o efeito de tela e-ink                |
+| [Segurança e dados](docs/seguranca.md)         | Validações, limites e o que o aplicativo guarda            |
+| [Licenças de terceiros](docs/licencas.md)      | Componentes usados e suas licenças                         |
 
 ## Licença
 
-[MIT](LICENSE). Os formatos Xteink foram implementados a partir da especificação pública.
+[MIT](LICENSE).

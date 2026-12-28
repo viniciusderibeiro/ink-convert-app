@@ -78,7 +78,7 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   overflow: hidden;
@@ -122,8 +122,8 @@ select {
 
 @layer components {
   .btn {
-    @apply inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded border-2 border-ink bg-paper px-3
-      text-[14px] whitespace-nowrap text-ink hover:bg-fill hover:text-fill-ink active:bg-ink active:text-paper
+    @apply inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded border-2 border-ink bg-paper px-4
+      text-sm whitespace-nowrap text-ink hover:bg-fill hover:text-fill-ink active:bg-ink active:text-paper
       disabled:pointer-events-none disabled:border-mist disabled:text-mist;
   }
   .btn-primary {
@@ -133,7 +133,7 @@ select {
     @apply border-transparent bg-transparent disabled:border-transparent;
   }
   .icon-btn {
-    @apply inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded border-2 border-ink bg-paper text-ink
+    @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded border-2 border-ink bg-paper text-ink
       hover:bg-fill hover:text-fill-ink active:bg-ink active:text-paper disabled:pointer-events-none
       disabled:border-mist disabled:text-mist;
   }
@@ -141,33 +141,36 @@ select {
   .icon-btn-bare {
     @apply size-8 border-transparent bg-transparent text-inherit hover:bg-ink hover:text-paper disabled:border-transparent;
   }
+  /* Dentro de listas e painéis. */
+  .btn-sm {
+    @apply h-8 px-3;
+  }
   .field-label {
-    @apply text-[14px] text-soft;
+    @apply text-sm text-soft;
   }
   .hint {
-    @apply text-[12px] text-soft;
+    @apply text-xs text-soft;
   }
   .input {
-    @apply h-9 w-full min-w-0 rounded border-2 border-ink bg-paper px-3 text-[14px] text-ink;
+    @apply h-10 w-full min-w-0 rounded border-2 border-ink bg-paper px-3 text-sm text-ink;
   }
   .link {
     @apply cursor-pointer underline underline-offset-2 hover:decoration-2;
   }
   .title {
-    @apply text-[18px];
+    @apply text-xl;
   }
   .section-title {
-    @apply text-[16px];
+    @apply text-base;
   }
   /* Avisos e erros: a borda grossa substitui a cor. */
   .notice {
-    @apply rounded border-2 border-ink px-3 py-2;
+    @apply rounded border-2 border-ink px-4 py-3;
   }
 }
 
-/* Giro em passos, como uma tela com poucos quadros por segundo. */
 .spin {
-  animation: spin 1.2s steps(8) infinite;
+  animation: spin 1.2s linear infinite;
 }
 @keyframes spin {
   to {

@@ -20,13 +20,13 @@ function confirm() {
 <template>
   <dialog
     ref="dialog"
-    class="m-auto w-[420px] max-w-[92vw] rounded border-2 border-ink bg-paper p-5 text-ink"
+    class="m-auto w-[420px] max-w-[92vw] rounded border-2 border-ink bg-paper p-6 text-ink"
     :aria-label="title"
     @close="open = false"
   >
     <h2 class="title">{{ title }}</h2>
     <p class="mt-2 text-soft">{{ message }}</p>
-    <div class="mt-5 flex justify-end gap-3">
+    <div class="mt-6 flex justify-end gap-3">
       <button type="button" class="btn btn-ghost" @click="open = false">{{ t('common.cancel') }}</button>
       <button type="button" class="btn btn-primary" @click="confirm">{{ t('common.confirm') }}</button>
     </div>

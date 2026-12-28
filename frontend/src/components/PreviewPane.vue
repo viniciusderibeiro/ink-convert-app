@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Minus, Plus } from '@lucide/vue'
-import EinkRefresh from './EinkRefresh.vue'
 import PageNavigator from './PageNavigator.vue'
 import StateMessage from './StateMessage.vue'
 import { api } from '../services/apiClient'
@@ -21,8 +20,6 @@ const pageCount = ref(0)
 const result = ref<PreviewResult | null>(null)
 const loading = ref(false)
 const error = ref<CommandError | null>(null)
-/** Muda quando outra página aparece na tela, mas não quando só as opções dela mudam. */
-const shownPage = ref<string | null>(null)
 let requestSeq = 0
 let running = false
 let request: AbortController | undefined
@@ -30,6 +27,8 @@ let pending = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const item = computed(() => queue.selected)
+/** O quadro tem o formato da tela do aparelho e cabe na área; o zoom amplia só a imagem dentro dele. */
+const frame = computed(() => ({ '--w': settings.profile?.width ?? 1, '--h': settings.profile?.height ?? 1 }))
 const previewable = computed(
   () => !!item.value && ['ready', 'queued', 'converting', 'done', 'error', 'cancelled'].includes(item.value.status) && item.value.inputs.every((i) => i.id),
 )
@@ -64,7 +63,6 @@ async function refresh() {
     // Outro arquivo foi selecionado durante a geração: este resultado não serve mais.
     if (seq !== requestSeq) return
     result.value = r
-    shownPage.value = `${item.value?.id}:${r.page}`
     pageCount.value = r.pageCount
     error.value = null
     // A quantidade de páginas pode diminuir ao mudar as opções; o backend devolve a página válida.
@@ -139,42 +137,42 @@ function syncScroll(from: HTMLElement | null, to: HTMLElement | null) {
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-1 flex-col" :aria-label="t('preview.title')">
-    <header class="flex min-h-12 shrink-0 items-center justify-between gap-4 px-4 py-1.5">
+  <section class="flex min-h-0 min-w-0 flex-1 flex-col" :aria-label="t('preview.title')">
+    <header class="flex shrink-0 items-center justify-between gap-4 bg-paper px-4 py-2">
       <span class="flex items-baseline gap-3">
         <h2 class="title">{{ t('preview.title') }}</h2>
         <span v-if="loading && result" class="preview-busy hint" role="status">{{ t('preview.updating') }}</span>
       </span>
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
         <PageNavigator v-if="pageCount > 1" :page="page" :total="pageCount" @go="go" />
         <template v-if="result">
-          <button type="button" class="icon-btn" :aria-label="t('preview.zoomOut')" :title="t('preview.zoomOut')" :disabled="zoom <= 1" @click="zoom -= 0.5"><Minus :size="18" /></button>
-          <button type="button" class="icon-btn" :aria-label="t('preview.zoomIn')" :title="t('preview.zoomIn')" :disabled="zoom >= ZOOM_MAX" @click="zoom += 0.5"><Plus :size="18" /></button>
+          <button type="button" class="icon-btn" :aria-label="t('preview.zoomOut')" :title="t('preview.zoomOut')" :disabled="zoom <= 1" @click="zoom -= 0.5"><Minus :size="20" /></button>
+          <button type="button" class="icon-btn" :aria-label="t('preview.zoomIn')" :title="t('preview.zoomIn')" :disabled="zoom >= ZOOM_MAX" @click="zoom += 0.5"><Plus :size="20" /></button>
         </template>
       </div>
     </header>
-    <div class="relative isolate min-h-0 flex-1 bg-paper px-4 pb-4">
-      <EinkRefresh :trigger="shownPage" />
+    <div class="min-h-0 flex-1">
       <StateMessage v-if="!item || !previewable" kind="empty" :title="t('preview.empty')" />
       <StateMessage v-else-if="error" kind="error" :title="t('preview.error')" :hint="`${errorMessage(error.code)} ${error.message}`" />
       <StateMessage v-else-if="!result" kind="loading" :title="t('preview.loading')" />
-      <div v-else class="grid h-full grid-cols-2 gap-6" :aria-busy="loading">
-        <figure class="flex min-h-0 min-w-0 flex-col gap-1.5">
-          <figcaption class="section-title truncate">{{ t('preview.original') }}</figcaption>
-          <div class="min-h-0 flex-1 rounded-xs border-[3px] border-ink bg-paper">
+      <div v-else class="preview-area flex h-full justify-center gap-6 px-4 pt-2 pb-4" :aria-busy="loading">
+        <figure class="flex flex-col items-start gap-2">
+          <figcaption class="section-title whitespace-nowrap">{{ t('preview.original') }}</figcaption>
+          <div class="preview-frame box-content rounded-xs border-[3px] border-ink bg-paper" :style="frame">
             <div ref="originalBox" class="flex h-full overflow-auto" @scroll="syncScroll(originalBox, simulatedBox)">
               <img :src="`data:image/png;base64,${result.original}`" :alt="t('preview.original')" class="m-auto shrink-0 object-contain grayscale" :style="imageSize" draggable="false" />
             </div>
           </div>
         </figure>
-        <figure class="flex min-h-0 min-w-0 flex-col gap-1.5">
-          <figcaption class="section-title truncate">{{ t('preview.simulated') }} <span class="hint">{{ result.width }}×{{ result.height }}</span></figcaption>
-          <div class="min-h-0 flex-1 rounded-xs border-[3px] border-ink bg-paper">
+        <figure class="flex flex-col items-start gap-2">
+          <figcaption class="section-title whitespace-nowrap">{{ t('preview.simulated') }} <span class="hint">{{ result.width }}×{{ result.height }}</span></figcaption>
+          <div class="preview-frame box-content rounded-xs border-[3px] border-ink bg-paper" :style="frame">
             <div ref="simulatedBox" class="flex h-full overflow-auto" @scroll="syncScroll(simulatedBox, originalBox)">
               <img
                 :src="`data:image/png;base64,${result.simulated}`"
                 :alt="t('preview.simulated')"
-                class="m-auto shrink-0 object-contain [image-rendering:pixelated]"
+                class="m-auto shrink-0 object-contain"
+                :class="zoom > 1 && '[image-rendering:pixelated]'"
                 :style="{ ...imageSize, aspectRatio: `${result.width} / ${result.height}` }"
                 draggable="false"
               />
@@ -187,6 +185,15 @@ function syncScroll(from: HTMLElement | null, to: HTMLElement | null) {
 </template>
 
 <style scoped>
+.preview-area {
+  container-type: size;
+}
+/* A altura vem da divisória, sem passar do tamanho real do aparelho nem da largura disponível. Os descontos
+   são o título (24 + 8 px), a borda do quadro (6 px) e o vão entre os dois quadros (24 px). */
+.preview-frame {
+  aspect-ratio: var(--w) / var(--h);
+  height: min(var(--h) * 1px, 100cqh - 38px, (50cqw - 18px) * var(--h) / var(--w));
+}
 /* O aviso só aparece em gerações demoradas, para não piscar nas rápidas. */
 .preview-busy {
   animation: preview-busy 0s 400ms both;

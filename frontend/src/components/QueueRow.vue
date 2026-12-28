@@ -2,16 +2,20 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  Book, CircleAlert, CircleCheck, CircleSlash, Download, Images, Lock, LoaderCircle, RotateCcw, Square, X,
+  Book, CircleAlert, CircleCheck, CircleSlash, Download, Images, Lock, LoaderCircle, RefreshCw, RotateCcw, Square, X,
 } from '@lucide/vue'
 import ProgressBar from './ProgressBar.vue'
 import type { QueueItem } from '../stores/queue'
+import { useQueueStore } from '../stores/queue'
+import { useSettingsStore } from '../stores/settings'
 import { formatBytes } from '../utils/formatBytes'
 import { useDownload } from '../composables/useDownload'
 
 const props = defineProps<{ item: QueueItem; selected: boolean }>()
 const emit = defineEmits<{ select: []; cancel: []; retry: []; remove: [] }>()
 const { t } = useI18n()
+const queue = useQueueStore()
+const settings = useSettingsStore()
 const { downloadFile, downloadArchive } = useDownload()
 
 const percent = computed(() => {
@@ -52,6 +56,7 @@ function download() {
   void (many.value ? downloadArchive([jobId]) : downloadFile(jobId, output.value))
 }
 const canCancel = computed(() => ['converting', 'queued'].includes(props.item.status))
+const newTarget = computed(() => (queue.isOutdated(props.item) ? settings.settings.options.target : null))
 const canRetry = computed(() => ['error', 'cancelled'].includes(props.item.status))
 </script>
 
@@ -60,16 +65,16 @@ const canRetry = computed(() => ['error', 'cancelled'].includes(props.item.statu
     role="option"
     :aria-selected="selected"
     :data-status="item.status"
-    class="group relative flex h-16 cursor-default items-center gap-3 rounded-md px-2.5"
+    class="group relative flex h-16 cursor-default items-center gap-3 rounded-md px-3"
     :class="selected ? 'bg-fill text-fill-ink' : 'outline-mist hover:outline-2'"
     @click="emit('select')"
   >
-    <component :is="item.inputs.length > 1 ? Images : Book" :size="26" class="shrink-0" aria-hidden="true" />
+    <component :is="item.inputs.length > 1 ? Images : Book" :size="24" class="shrink-0" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
         <span class="truncate font-semibold" :title="item.inputs.map((i) => i.name).join('\n')">{{ item.name }}</span>
       </div>
-      <div class="flex items-center gap-1.5" :class="!selected && 'text-soft'">
+      <div class="flex items-center gap-1" :class="!selected && 'text-soft'">
         <span class="shrink-0">{{ meta }}</span>
         <span v-if="meta" aria-hidden="true">/</span>
         <span v-if="active && item.progress" class="shrink-0">
@@ -88,22 +93,32 @@ const canRetry = computed(() => ['error', 'cancelled'].includes(props.item.statu
           @click.stop="download"
         >
           <span class="truncate">{{ many ? t('outputs.files', item.report!.outputs.length) : output }}</span>
-          <Download :size="14" class="shrink-0" aria-hidden="true" />
+          <Download :size="16" class="shrink-0" aria-hidden="true" />
         </button>
       </div>
     </div>
     <component :is="statusIcon.icon" v-if="statusIcon" :size="20" class="shrink-0" :class="statusIcon.spin && 'spin'" aria-hidden="true" />
+    <button
+      v-if="newTarget"
+      type="button"
+      class="icon-btn icon-btn-bare"
+      :aria-label="t('queue.convertTo', { format: t(`formats.${newTarget}`) })"
+      :title="t('queue.convertTo', { format: t(`formats.${newTarget}`) })"
+      @click.stop="emit('retry')"
+    >
+      <RefreshCw :size="20" />
+    </button>
     <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" :class="selected && 'opacity-100'">
       <button v-if="canCancel" type="button" class="icon-btn icon-btn-bare" :aria-label="t('common.cancel')" :title="t('common.cancel')" @click.stop="emit('cancel')">
-        <Square :size="18" />
+        <Square :size="20" />
       </button>
       <button v-if="canRetry" type="button" class="icon-btn icon-btn-bare" :aria-label="t('common.retry')" :title="t('common.retry')" @click.stop="emit('retry')">
-        <RotateCcw :size="18" />
+        <RotateCcw :size="20" />
       </button>
       <button v-if="!canCancel" type="button" class="icon-btn icon-btn-bare" :aria-label="t('common.remove')" :title="t('common.remove')" @click.stop="emit('remove')">
-        <X :size="22" />
+        <X :size="20" />
       </button>
     </div>
-    <ProgressBar v-if="active" class="absolute inset-x-2.5 bottom-1" :percent="percent" :label="item.name" />
+    <ProgressBar v-if="active" class="absolute inset-x-3 bottom-1" :percent="percent" :label="item.name" />
   </div>
 </template>

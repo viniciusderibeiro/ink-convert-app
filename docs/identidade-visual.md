@@ -20,6 +20,18 @@ que precisam ser lidos.
 
 Sem cor, um estado se distingue por **ícone, texto, preenchimento ou borda**. Erros e avisos usam a classe `notice`.
 
+## Medidas
+
+Os tamanhos e os espaços seguem os tokens do Figma. As cores do arquivo do Figma não são usadas.
+
+| Grupo | Valores (px) | Como usar |
+| --- | --- | --- |
+| Espaço (`space-*`) | 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 | Classes do Tailwind, em que 1 = 4 px (`p-4` = 16 px) |
+| Texto (`text-*`) | 12, 14, 16, 20 | `text-xs` para apoio, `text-sm` padrão, `section-title` (16) e `title` (20) |
+
+Botões, campos e seletores têm 40 px de altura; ações dentro de listas, 32 px. Ícones: 24 px no menu e nas linhas da fila,
+20 px em botões e 16 px junto de textos.
+
 A fonte é a [Lexend](https://www.lexend.com), incluída no projeto.
 
 ## Componentes
@@ -30,10 +42,11 @@ A fonte é a [Lexend](https://www.lexend.com), incluída no projeto.
 | Sidebar | `AppSidebar.vue` |
 | Main Content, Section, Divider | Telas em `views/`; títulos com `title` e `section-title`, divisórias com `border-mist` |
 | Divisória ajustável | `PaneSplitter.vue` (arraste ou use `↑` `↓`) |
+| Quadros da prévia | `PreviewPane.vue` (no formato da tela do aparelho, ajustados à altura disponível; o zoom amplia só a imagem) |
 | Pagination | `PageNavigator.vue` |
 | Button, Icon Button | Classes `btn`, `btn-primary`, `btn-ghost`, `icon-btn` e `icon-btn-bare` |
 | Button Group, Theme Switcher | `fields/SegmentedField.vue` |
-| Dropdown | `fields/SelectField.vue` |
+| Dropdown | `fields/SelectField.vue` (lista própria, porque o navegador não permite pôr borda na do `<select>`) |
 | Interruptor e controle deslizante | `fields/ToggleField.vue` e `fields/RangeField.vue` |
 | Notification | `ToastMessage.vue` |
 | Modal / Dialog | `ConfirmDialog.vue` e `CommandPalette.vue` |
@@ -47,8 +60,4 @@ que já mostra a etapa).
 
 ## Movimento
 
-- `EinkRefresh.vue` inverte as cores por 420 ms ao trocar de tela ou de página da prévia. Mudar uma opção não pisca.
-- Há no máximo uma piscada a cada 600 ms (`utils/refreshLimit.ts`), abaixo do limite de três por segundo da
-  [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html).
-- Desliga em **Configurações → Efeito de tela e-ink** e quando o sistema pede menos movimento.
-- Não há transições suaves, e o spinner gira em passos, como em uma tela com poucos quadros por segundo.
+Não há animações nem transições entre telas ou páginas. Só o spinner se move, enquanto algo carrega.

@@ -37,4 +37,13 @@ describe('history store', () => {
     expect(h.error).toBe('Erro de leitura ou gravação. disco')
     expect(h.loading).toBe(false)
   })
+
+  it('keeps the entries and shows the reason when clearing fails', async () => {
+    const h = useHistoryStore()
+    await h.load()
+    clearHistory.mockRejectedValueOnce({ code: 'io', message: 'disco' })
+    await h.clear()
+    expect(h.entries).toHaveLength(2)
+    expect(h.error).toBe('Erro de leitura ou gravação. disco')
+  })
 })

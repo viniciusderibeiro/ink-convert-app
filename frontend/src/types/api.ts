@@ -2,6 +2,8 @@
 
 export type Format = 'pdf' | 'xtc' | 'xtch' | 'epub' | 'txt' | 'bmp'
 export const ALL_FORMATS: Format[] = ['pdf', 'xtc', 'xtch', 'epub', 'txt', 'bmp']
+/** Formatos de saída oferecidos. O BMP só é aceito como entrada. */
+export const TARGET_FORMATS: Format[] = ['pdf', 'xtc', 'xtch', 'epub', 'txt']
 export const PAGED_FORMATS: Format[] = ['pdf', 'xtc', 'xtch', 'bmp']
 
 export type Orientation = 'portrait' | 'landscape' | 'auto'
@@ -82,7 +84,6 @@ export interface Settings {
   schemaVersion: number
   theme: Theme
   /** Piscada de tela e-ink ao trocar de tela ou de página. */
-  refreshEffect: boolean
   historyLimit: number
   profileId: string
   options: ConvertOptions

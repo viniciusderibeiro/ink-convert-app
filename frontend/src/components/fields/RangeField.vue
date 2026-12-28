@@ -14,7 +14,7 @@ const filled = computed(() => ((model.value - props.min) / (props.max - props.mi
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5" :class="disabled && 'opacity-50'">
+  <div class="flex flex-col gap-2" :class="disabled && 'opacity-50'">
     <div class="flex items-center justify-between">
       <label :for="id">{{ label }}</label>
       <span class="text-soft tabular-nums">{{ shown }}{{ unit }}</span>

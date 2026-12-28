@@ -42,8 +42,6 @@ pub enum Theme {
 pub struct Settings {
     pub schema_version: u32,
     pub theme: Theme,
-    /// Piscada de tela e-ink ao trocar de tela ou de página.
-    pub refresh_effect: bool,
     pub history_limit: u32,
     pub profile_id: String,
     pub options: ConvertOptions,
@@ -56,7 +54,6 @@ impl Default for Settings {
         Self {
             schema_version: SCHEMA_VERSION,
             theme: Theme::Light,
-            refresh_effect: true,
             history_limit: HISTORY_DEFAULT,
             profile_id: "xteink-x4-classic".into(),
             options: ConvertOptions::default(),

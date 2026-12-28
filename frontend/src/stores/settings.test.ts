@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 
 const api = vi.hoisted(() => ({ getSettings: vi.fn(), listProfiles: vi.fn(), listPresets: vi.fn(), appInfo: vi.fn(), saveSettings: vi.fn() }))
 vi.mock('../services/apiClient', () => ({ api }))
+import { profile } from '../test/helpers'
 import { applyTheme, defaultSettings, useSettingsStore } from './settings'
 
 describe('settings store', () => {
@@ -58,6 +59,19 @@ describe('settings store', () => {
     expect(await Promise.all([first, second])).toEqual([true, true])
     expect(api.saveSettings).toHaveBeenCalledTimes(2)
     expect(api.saveSettings.mock.calls[1]![0].historyLimit).toBe(300)
+  })
+
+  it('replaces a saved BMP target, which is no longer offered', async () => {
+    const saved = defaultSettings()
+    saved.options.target = 'bmp'
+    api.getSettings.mockResolvedValue(saved)
+    api.listProfiles.mockResolvedValue({ version: 1, profiles: [{ ...profile, formats: ['xtch', 'bmp'] }] })
+    api.listPresets.mockResolvedValue([])
+    api.appInfo.mockResolvedValue(null)
+    const s = useSettingsStore()
+    await s.load()
+    expect(s.settings.options.target).toBe('xtch')
+    expect(s.allowedFormats).toEqual(['xtch'])
   })
 
   it('switching profile keeps the target only if the device accepts it', () => {

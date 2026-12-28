@@ -463,8 +463,15 @@ fn build(doc: &FlowDocument, profile: &DeviceProfile, text: &TextOptions) -> Res
     })
 }
 
+/// O typst memoriza cada etapa em um cache global que nunca esvazia sozinho: sem isto, o servidor
+/// guardaria dezenas de MB por livro até ser encerrado por falta de memória.
+fn free_layout_cache() {
+    typst::comemo::evict(0);
+}
+
 fn compile(world: &DocWorld) -> Result<PagedDocument> {
     let warned = typst::compile::<PagedDocument>(world);
+    free_layout_cache();
     warned.output.map_err(|errors| {
         let msgs: Vec<String> = errors
             .iter()
@@ -599,7 +606,9 @@ pub fn write_pdf<W: Write>(
     let paged = compile(&built.world)?;
     cancel.check()?;
     let pages = paged.pages().len();
-    let bytes = typst_pdf::pdf(&paged, &typst_pdf::PdfOptions::default()).map_err(|errors| {
+    let exported = typst_pdf::pdf(&paged, &typst_pdf::PdfOptions::default());
+    free_layout_cache();
+    let bytes = exported.map_err(|errors| {
         CoreError::Layout(
             errors
                 .iter()
