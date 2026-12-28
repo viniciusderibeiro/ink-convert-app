@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Save, TriangleAlert } from '@lucide/vue'
+import { Plus, RotateCcw, TriangleAlert } from '@lucide/vue'
 import SegmentedField from './fields/SegmentedField.vue'
+import SelectField from './fields/SelectField.vue'
 import RangeField from './fields/RangeField.vue'
 import ToggleField from './fields/ToggleField.vue'
 import { useSettingsStore } from '../stores/settings'
 import { useQueueStore } from '../stores/queue'
 import { api } from '../services/apiClient'
-import { plain } from '../utils/json'
+import { plain, sameJson } from '../utils/json'
 import { PAGED_FORMATS, type Depth, type DitherAlgorithm, type FontFamily, type Format, type Orientation, type PdfLayout, type Split, type TextAlign, type Warning } from '../types/api'
 
 const settings = useSettingsStore()
@@ -32,8 +33,8 @@ const show = computed(() => ({
   pdfLayout: targetPaged.value && source.value === 'pdf',
   // XTC e XTCH já têm os tons finais: realçar de novo só degradaria a página.
   enhance: targetPaged.value && source.value !== 'xtc' && source.value !== 'xtch',
-  threshold: target.value === 'xtc' || (opts.value.depth === 'mono' && ['pdf', 'bmp'].includes(target.value)),
-  depth: target.value === 'pdf' || target.value === 'bmp',
+  threshold: target.value === 'xtc' || (opts.value.depth === 'mono' && target.value === 'pdf'),
+  depth: target.value === 'pdf',
   chapters: ['xtc', 'xtch', 'pdf'].includes(target.value),
   text: targetPaged.value && (sourceIsText.value || pdfReflow.value || !source.value),
   ocr: !targetPaged.value && (sourcePaged.value || !source.value),
@@ -64,6 +65,14 @@ const pdfLayoutOptions = computed(() =>
   (['reflow', 'page'] as PdfLayout[]).map((v) => ({ value: v, label: t(`options.pdfLayouts.${v}`) })),
 )
 
+const profileOptions = computed(() =>
+  settings.profiles.map((p) => ({ value: p.id, label: `${p.name} (${p.width}×${p.height})` })),
+)
+const presetOptions = computed(() => [
+  { value: '', label: t('options.presetNone') },
+  ...settings.presets.map((p) => ({ value: p.id, label: p.name })),
+])
+
 const targetModel = computed({
   get: () => opts.value.target,
   set: (v: Format) => settings.setTarget(v),
@@ -92,66 +101,58 @@ watch(
 )
 
 const presetName = ref('')
-const presetId = ref('')
 async function savePreset() {
   const name = presetName.value.trim()
   if (!name) return
   await settings.savePreset(name)
   presetName.value = ''
 }
-function applyPreset() {
-  const p = settings.presets.find((x) => x.id === presetId.value)
-  if (p) settings.applyPreset(p)
+/** Volta ao recomendado tudo o que está no painel, inclusive o nome de preset ainda não salvo. */
+function reset() {
+  settings.resetOptions()
+  presetName.value = ''
 }
+/** Escolher um preset já o aplica; mudar qualquer opção depois volta o seletor para "Nenhum". */
+const presetModel = computed({
+  get: () =>
+    settings.presets.find((p) => p.profileId === settings.settings.profileId && sameJson(p.options, opts.value))?.id ?? '',
+  set: (id: string) => {
+    const p = settings.presets.find((x) => x.id === id)
+    if (p) settings.applyPreset(p)
+  },
+})
 </script>
 
 <template>
-  <aside class="flex w-[300px] shrink-0 flex-col border-l border-line bg-surface" :aria-label="t('options.title')">
-    <header class="flex h-10 shrink-0 items-center px-4">
-      <h2 class="section-title">{{ t('options.title') }}</h2>
-    </header>
-    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
-      <p v-if="!settings.profile" class="text-muted">{{ t('common.loading') }}</p>
+  <aside class="flex w-72 2xl:w-80 shrink-0 flex-col border-l-2 border-ink" :aria-label="t('options.title')">
+    <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+      <h2 class="title -mb-2">{{ t('options.title') }}</h2>
+      <p v-if="!settings.profile" class="text-soft">{{ t('common.loading') }}</p>
       <template v-else>
         <!-- Dispositivo e formato -->
-        <div class="flex flex-col gap-3">
-          <div class="flex flex-col gap-1">
-            <label for="opt-profile" class="field-label">{{ t('options.profile') }}</label>
-            <select id="opt-profile" v-model="profileModel" class="input">
-              <option v-for="p in settings.profiles" :key="p.id" :value="p.id">{{ p.name }} ({{ p.width }}×{{ p.height }})</option>
-            </select>
-            <p v-if="!settings.profile.confirmed" class="text-[12px] text-warning">{{ t('options.unconfirmed') }}</p>
-          </div>
-          <SegmentedField v-model="targetModel" :options="formatOptions" :label="t('options.target')" :columns="3" />
-          <p class="-mt-1.5 text-[12px] text-faint">{{ t(`formatsHint.${targetModel}`) }}</p>
-          <div v-if="settings.presets.length" class="flex flex-col gap-1">
-            <label for="opt-preset" class="field-label">{{ t('options.preset') }}</label>
-            <div class="flex gap-1.5">
-              <select id="opt-preset" v-model="presetId" class="input">
-                <option value="">{{ t('options.presetNone') }}</option>
-                <option v-for="p in settings.presets" :key="p.id" :value="p.id">{{ p.name }}</option>
-              </select>
-              <button type="button" class="btn" :disabled="!presetId" @click="applyPreset">{{ t('common.apply') }}</button>
-            </div>
-          </div>
+        <div class="flex flex-col gap-4">
+          <SelectField v-model="profileModel" :options="profileOptions" :label="t('options.profile')" />
+          <p v-if="!settings.profile.confirmed" class="hint -mt-2">{{ t('options.unconfirmed') }}</p>
+          <SelectField v-model="targetModel" :options="formatOptions" :label="t('options.target')" />
+          <p class="hint -mt-2">{{ t(`formatsHint.${targetModel}`) }}</p>
         </div>
 
         <!-- Página -->
-        <div v-if="targetPaged" class="flex flex-col gap-3">
+        <div v-if="targetPaged" class="flex flex-col gap-4 border-t border-mist pt-6">
           <h3 class="section-title">{{ t('options.page') }}</h3>
           <template v-if="show.pdfLayout">
             <SegmentedField v-model="opts.pdfLayout" :options="pdfLayoutOptions" :label="t('options.pdfLayout')" />
-            <p class="-mt-1.5 text-[12px] text-faint">{{ t(`options.pdfLayoutHints.${opts.pdfLayout}`) }}</p>
+            <p class="hint -mt-2">{{ t(`options.pdfLayoutHints.${opts.pdfLayout}`) }}</p>
           </template>
           <template v-if="show.pageImage">
             <ToggleField v-if="show.enhance" v-model="opts.image.cropMargins" :label="t('options.cropMargins')" />
             <SegmentedField v-model="opts.image.split" :options="splitOptions" :label="t('options.split')" />
-            <p v-if="opts.image.split !== 'none'" class="-mt-1.5 text-[12px] text-faint">{{ t('options.splitHint') }}</p>
+            <p v-if="opts.image.split !== 'none'" class="hint -mt-2">{{ t('options.splitHint') }}</p>
             <SegmentedField v-else v-model="opts.image.orientation" :options="orientationOptions" :label="t('options.orientation')" />
           </template>
           <template v-if="show.enhance">
             <ToggleField v-model="opts.image.enhance" :label="t('options.enhance')" />
-            <p v-if="opts.image.enhance" class="-mt-1.5 text-[12px] text-faint">{{ t('options.enhanceHint') }}</p>
+            <p v-if="opts.image.enhance" class="hint -mt-2">{{ t('options.enhanceHint') }}</p>
             <RangeField v-model="opts.image.sharpen" :label="t('options.sharpen')" :min="0" :max="1" :step="0.05" :digits="2" />
           </template>
           <RangeField v-model="opts.image.contrast" :label="t('options.contrast')" :min="-100" :max="100" :step="5" />
@@ -159,7 +160,7 @@ function applyPreset() {
           <ToggleField v-model="opts.image.dither" :label="t('options.dither')" />
           <template v-if="opts.image.dither">
             <SegmentedField v-model="opts.image.ditherAlgorithm" :options="ditherOptions" :label="t('options.ditherAlgorithm')" />
-            <p class="-mt-1.5 text-[12px] text-faint">{{ t(`options.ditherHints.${opts.image.ditherAlgorithm}`) }}</p>
+            <p class="hint -mt-2">{{ t(`options.ditherHints.${opts.image.ditherAlgorithm}`) }}</p>
           </template>
           <RangeField
             v-if="opts.image.dither"
@@ -177,37 +178,49 @@ function applyPreset() {
         </div>
 
         <!-- Texto -->
-        <div v-if="show.text" class="flex flex-col gap-3">
+        <div v-if="show.text" class="flex flex-col gap-4 border-t border-mist pt-6">
           <h3 class="section-title">{{ t('options.text') }}</h3>
           <SegmentedField v-model="opts.text.font" :options="fontOptions" :label="t('options.font')" />
           <RangeField v-model="opts.text.fontSize" :label="t('options.fontSize')" :min="6" :max="20" :step="0.5" :digits="1" />
           <RangeField v-model="opts.text.marginMm" :label="t('options.margins')" :min="0" :max="15" :step="0.5" :digits="1" />
           <RangeField v-model="opts.text.lineHeight" :label="t('options.lineHeight')" :min="1" :max="2" :step="0.05" :digits="2" />
           <SegmentedField v-model="opts.text.align" :options="alignOptions" :label="t('options.align')" />
-          <p class="-mt-1.5 text-[12px] text-faint">{{ t('options.alignHint') }}</p>
+          <p class="hint -mt-2">{{ t('options.alignHint') }}</p>
           <ToggleField v-model="opts.text.hyphenate" :label="t('options.hyphenate')" />
         </div>
 
-        <!-- OCR -->
-        <div v-if="show.ocr" class="flex flex-col gap-2">
-          <ToggleField v-model="opts.ocr.enabled" :label="t('options.ocr')" />
-          <p v-if="settings.info && !settings.info.ocr" class="text-[12px] text-warning">{{ t('options.ocrUnavailable') }}</p>
-        </div>
-
         <!-- Avisos -->
-        <div v-if="warnings.length" class="flex flex-col gap-1.5 rounded-md bg-warning-soft px-3 py-2" role="note">
-          <span class="flex items-center gap-1.5 text-[12px] font-medium text-warning"><TriangleAlert :size="13" /> {{ t('options.warnings') }}</span>
+        <div v-if="warnings.length" class="notice flex flex-col gap-2" role="note">
+          <span class="flex items-center gap-2 font-semibold"><TriangleAlert :size="16" /> {{ t('options.warnings') }}</span>
           <ul class="flex flex-col gap-1">
-            <li v-for="w in warnings" :key="w.code" class="text-[12px] text-fg">{{ w.message }}</li>
+            <li v-for="w in warnings" :key="w.code" class="text-xs">{{ w.message }}</li>
           </ul>
         </div>
 
-        <!-- Salvar preset -->
-        <form class="flex gap-1.5" @submit.prevent="savePreset">
-          <input v-model="presetName" class="input" :placeholder="t('options.presetName')" :aria-label="t('options.presetName')" maxlength="80" />
-          <button type="submit" class="icon-btn shrink-0" :disabled="!presetName.trim()" :aria-label="t('options.savePreset')" :title="t('options.savePreset')"><Save :size="15" /></button>
-        </form>
+        <!-- Outras: OCR e presets -->
+        <div class="flex flex-col gap-4 border-t border-mist pt-6">
+          <h3 class="section-title">{{ t('options.others') }}</h3>
+          <div v-if="show.ocr" class="flex flex-col gap-2">
+            <span class="field-label">{{ t('options.textConverter') }}</span>
+            <ToggleField v-model="opts.ocr.enabled" :label="t('options.ocr')" />
+            <p v-if="settings.info && !settings.info.ocr" class="hint">{{ t('options.ocrUnavailable') }}</p>
+          </div>
+          <form class="flex flex-col gap-2" @submit.prevent="savePreset">
+            <label for="opt-preset-name" class="field-label">{{ t('options.presetName') }}</label>
+            <div class="flex gap-2">
+              <input id="opt-preset-name" v-model="presetName" class="input" :placeholder="t('options.presetExample')" maxlength="80" />
+              <button type="submit" class="icon-btn" :disabled="!presetName.trim()" :aria-label="t('options.savePreset')" :title="t('options.savePreset')"><Plus :size="20" /></button>
+            </div>
+          </form>
+          <SelectField v-model="presetModel" :options="presetOptions" :label="t('options.preset')" :disabled="!settings.presets.length" />
+        </div>
       </template>
+    </div>
+    <!-- Fora da área que rola: fica sempre visível no fim do painel. -->
+    <div v-if="settings.profile" class="flex shrink-0 flex-col border-t-2 border-ink p-4">
+      <button type="button" class="btn" :title="t('options.resetHint')" @click="reset">
+        {{ t('options.reset') }} <RotateCcw :size="20" aria-hidden="true" />
+      </button>
     </div>
   </aside>
 </template>

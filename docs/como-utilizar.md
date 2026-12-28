@@ -6,13 +6,18 @@
 
 Com o aplicativo [em execução](instalacao.md), abra http://localhost:8480.
 
-1. **Adicione os arquivos.** Arraste para a página ou use **Selecionar arquivos** (`Ctrl+O`).
+1. **Adicione os arquivos.** Arraste para a página ou clique na área tracejada (`Ctrl+O`). Com a fila aberta, use
+   **Adicionar arquivos**.
 2. **Escolha o aparelho e o formato de saída** no painel à direita. Só aparecem as opções que valem
    para a conversão escolhida.
-3. **Confira a pré-visualização**, que mostra a página original ao lado da simulação e-ink.
+3. **Confira a pré-visualização**, que mostra a página original ao lado da prévia no dispositivo. Digite um número para
+   ir a uma página, amplie com **+** e arraste a divisória para mudar a altura da fila. Os quadros se
+   ajustam a essa altura, sempre no formato da tela do aparelho.
 4. **Clique em Converter tudo** (`Ctrl+Enter`).
 5. **Baixe o resultado.** Clique no nome do arquivo convertido ou em **Baixar tudo**. Vários arquivos vêm
    juntos em um ZIP.
+6. **Quer outro formato?** Mude o formato de saída e clique nas setas ao lado do ícone de concluído para converter só
+   aquele arquivo, ou em **Converter tudo** para todos os que estão em outro formato. O resultado anterior continua no **Histórico**.
 
 O navegador salva na pasta de downloads. Para escolher o local a cada vez, ative "perguntar onde salvar"
 nas configurações dele. O arquivo original nunca é alterado.
@@ -77,6 +82,9 @@ pré-visualização mostra o efeito de cada uma.
 | Nitidez | Recupera a definição das letras depois da redução | Diminua se aparecerem contornos |
 | Tipo de pontilhamento | **Atkinson** para texto, ilustrações e mangás; **Floyd-Steinberg** para fotografias | Conforme o conteúdo |
 
+**Redefinir parâmetros**, sempre visível no fim do painel, volta todas as opções dele aos valores recomendados, inclusive aparelho,
+formato de saída e texto. Os presets salvos continuam.
+
 Ao dividir, um trecho se repete entre uma faixa e outra para nenhuma linha ficar cortada, e o número de
 páginas aumenta. Páginas já largas não são divididas. Arquivos XTC e XTCH não são recortados nem
 realçados de novo, porque já estão prontos para a tela.
@@ -88,13 +96,13 @@ realçados de novo, porque já estão prontos para a tela.
 - **PDF com senha:** digite a senha nos detalhes do item. Ela não é armazenada.
 - **PDF escaneado para TXT ou EPUB:** o texto é reconhecido por OCR, em português e inglês, e pode
   conter erros.
-- **Combinações frequentes:** salve as opções atuais como **preset** e aplique-as depois.
+- **Combinações frequentes:** salve as opções atuais como **preset**. Escolher um preset já o aplica.
 
 ## Configurações úteis
 
 | Opção | Efeito |
 | --- | --- |
-| Tema | Escuro, claro ou o do sistema |
+| Tema | Claro, escuro ou o do sistema |
 | Limites de segurança | Tamanho, páginas e tempo máximos por arquivo |
 | Itens guardados | Tamanho do histórico |
 | Limpar histórico (na tela Histórico) | Apaga os registros e também os arquivos convertidos |

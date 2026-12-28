@@ -4,10 +4,10 @@ const model = defineModel<boolean>({ required: true })
 </script>
 
 <template>
-  <label class="flex items-start justify-between gap-3 cursor-pointer" :class="disabled && 'opacity-50 pointer-events-none'">
+  <label class="flex items-center justify-between gap-4 cursor-pointer" :class="disabled && 'opacity-50 pointer-events-none'">
     <span class="flex flex-col">
-      <span class="text-[13px] text-fg">{{ label }}</span>
-      <span v-if="hint" class="text-[12px] text-faint">{{ hint }}</span>
+      <span class="text-ink">{{ label }}</span>
+      <span v-if="hint" class="hint">{{ hint }}</span>
     </span>
     <button
       type="button"
@@ -15,13 +15,13 @@ const model = defineModel<boolean>({ required: true })
       :aria-checked="model"
       :aria-label="label"
       :disabled="disabled"
-      class="relative mt-0.5 h-[18px] w-8 shrink-0 rounded-full transition-colors"
-      :class="model ? 'bg-accent' : 'bg-active'"
+      class="relative h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-ink"
+      :class="model ? 'bg-ink' : 'bg-paper'"
       @click="model = !model"
     >
       <span
-        class="absolute top-[2px] left-[2px] size-[14px] rounded-full bg-white shadow transition-transform"
-        :class="model && 'translate-x-[14px]'"
+        class="absolute top-[2px] left-[2px] size-4 rounded-full"
+        :class="model ? 'translate-x-5 bg-paper' : 'bg-ink'"
       />
     </button>
   </label>

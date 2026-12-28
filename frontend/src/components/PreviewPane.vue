@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { Minus, Plus } from '@lucide/vue'
+import PageNavigator from './PageNavigator.vue'
 import StateMessage from './StateMessage.vue'
 import { api } from '../services/apiClient'
 import { plain } from '../utils/json'
@@ -26,6 +27,8 @@ let pending = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const item = computed(() => queue.selected)
+/** O quadro tem o formato da tela do aparelho e cabe na área; o zoom amplia só a imagem dentro dele. */
+const frame = computed(() => ({ '--w': settings.profile?.width ?? 1, '--h': settings.profile?.height ?? 1 }))
 const previewable = computed(
   () => !!item.value && ['ready', 'queued', 'converting', 'done', 'error', 'cancelled'].includes(item.value.status) && item.value.inputs.every((i) => i.id),
 )
@@ -108,51 +111,72 @@ onBeforeUnmount(() => {
   request?.abort()
 })
 
-function go(delta: number) {
-  const next = Math.max(0, Math.min(pageCount.value - 1, page.value + delta))
+function go(next: number) {
   if (next !== page.value) {
     page.value = next
     schedule(0)
   }
 }
 
-defineExpose({ go })
+const ZOOM_MAX = 4
+const zoom = ref(1)
+const imageSize = computed(() => ({ height: `${zoom.value * 100}%`, maxWidth: `${zoom.value * 100}%` }))
+
+const originalBox = ref<HTMLElement | null>(null)
+const simulatedBox = ref<HTMLElement | null>(null)
+/** Com zoom, rolar uma imagem leva a outra ao mesmo trecho, para comparar. */
+function syncScroll(from: HTMLElement | null, to: HTMLElement | null) {
+  if (!from || !to) return
+  const follow = (pos: number, range: number, other: number) => (range > 0 ? (pos / range) * other : 0)
+  const top = follow(from.scrollTop, from.scrollHeight - from.clientHeight, to.scrollHeight - to.clientHeight)
+  const left = follow(from.scrollLeft, from.scrollWidth - from.clientWidth, to.scrollWidth - to.clientWidth)
+  // A outra imagem também emite `scroll`; ignorar diferenças mínimas evita que uma puxe a outra sem parar.
+  if (Math.abs(to.scrollTop - top) > 2) to.scrollTop = top
+  if (Math.abs(to.scrollLeft - left) > 2) to.scrollLeft = left
+}
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-1 flex-col" :aria-label="t('preview.title')">
-    <header class="flex h-9 shrink-0 items-center justify-between px-4">
-      <span class="flex items-center gap-2">
-        <span class="section-title">{{ t('preview.title') }}</span>
-        <span v-if="loading && result" class="preview-busy text-[12px] text-faint" role="status">{{ t('preview.updating') }}</span>
+  <section class="flex min-h-0 min-w-0 flex-1 flex-col" :aria-label="t('preview.title')">
+    <header class="flex shrink-0 items-center justify-between gap-4 bg-paper px-4 py-2">
+      <span class="flex items-baseline gap-3">
+        <h2 class="title">{{ t('preview.title') }}</h2>
+        <span v-if="loading && result" class="preview-busy hint" role="status">{{ t('preview.updating') }}</span>
       </span>
-      <div v-if="pageCount > 1" class="flex items-center gap-1 text-[12px] text-muted">
-        <button type="button" class="icon-btn size-6" :aria-label="t('preview.previous')" :disabled="page === 0" @click="go(-1)"><ChevronLeft :size="14" /></button>
-        <span class="tabular-nums">{{ t('preview.pageOf', { page: page + 1, total: pageCount }) }}</span>
-        <button type="button" class="icon-btn size-6" :aria-label="t('preview.next')" :disabled="page >= pageCount - 1" @click="go(1)"><ChevronRight :size="14" /></button>
+      <div class="flex items-center gap-2">
+        <PageNavigator v-if="pageCount > 1" :page="page" :total="pageCount" @go="go" />
+        <template v-if="result">
+          <button type="button" class="icon-btn" :aria-label="t('preview.zoomOut')" :title="t('preview.zoomOut')" :disabled="zoom <= 1" @click="zoom -= 0.5"><Minus :size="20" /></button>
+          <button type="button" class="icon-btn" :aria-label="t('preview.zoomIn')" :title="t('preview.zoomIn')" :disabled="zoom >= ZOOM_MAX" @click="zoom += 0.5"><Plus :size="20" /></button>
+        </template>
       </div>
     </header>
-    <div class="relative min-h-0 flex-1 px-4 pb-4">
+    <div class="min-h-0 flex-1">
       <StateMessage v-if="!item || !previewable" kind="empty" :title="t('preview.empty')" />
       <StateMessage v-else-if="error" kind="error" :title="t('preview.error')" :hint="`${errorMessage(error.code)} ${error.message}`" />
       <StateMessage v-else-if="!result" kind="loading" :title="t('preview.loading')" />
-      <div v-else class="grid h-full grid-cols-2 gap-4" :aria-busy="loading">
-        <figure class="flex min-h-0 flex-col gap-1.5">
-          <figcaption class="text-[12px] text-muted">{{ t('preview.original') }}</figcaption>
-          <div class="flex min-h-0 flex-1 items-center justify-center rounded-md bg-surface p-2">
-            <img :src="`data:image/png;base64,${result.original}`" :alt="t('preview.original')" class="max-h-full max-w-full object-contain shadow" draggable="false" />
+      <div v-else class="preview-area flex h-full justify-center gap-6 px-4 pt-2 pb-4" :aria-busy="loading">
+        <figure class="flex flex-col items-start gap-2">
+          <figcaption class="section-title whitespace-nowrap">{{ t('preview.original') }}</figcaption>
+          <div class="preview-frame box-content rounded-xs border-[3px] border-ink bg-paper" :style="frame">
+            <div ref="originalBox" class="flex h-full overflow-auto" @scroll="syncScroll(originalBox, simulatedBox)">
+              <img :src="`data:image/png;base64,${result.original}`" :alt="t('preview.original')" class="m-auto shrink-0 object-contain grayscale" :style="imageSize" draggable="false" />
+            </div>
           </div>
         </figure>
-        <figure class="flex min-h-0 flex-col gap-1.5">
-          <figcaption class="text-[12px] text-muted">{{ t('preview.simulated') }} · {{ result.width }}×{{ result.height }}</figcaption>
-          <div class="flex min-h-0 flex-1 items-center justify-center rounded-md bg-surface p-2">
-            <img
-              :src="`data:image/png;base64,${result.simulated}`"
-              :alt="t('preview.simulated')"
-              class="max-h-full max-w-full object-contain shadow [image-rendering:pixelated]"
-              :style="{ aspectRatio: `${result.width} / ${result.height}` }"
-              draggable="false"
-            />
+        <figure class="flex flex-col items-start gap-2">
+          <figcaption class="section-title whitespace-nowrap">{{ t('preview.simulated') }} <span class="hint">{{ result.width }}×{{ result.height }}</span></figcaption>
+          <div class="preview-frame box-content rounded-xs border-[3px] border-ink bg-paper" :style="frame">
+            <div ref="simulatedBox" class="flex h-full overflow-auto" @scroll="syncScroll(simulatedBox, originalBox)">
+              <img
+                :src="`data:image/png;base64,${result.simulated}`"
+                :alt="t('preview.simulated')"
+                class="m-auto shrink-0 object-contain"
+                :class="zoom > 1 && '[image-rendering:pixelated]'"
+                :style="{ ...imageSize, aspectRatio: `${result.width} / ${result.height}` }"
+                draggable="false"
+              />
+            </div>
           </div>
         </figure>
       </div>
@@ -161,6 +185,15 @@ defineExpose({ go })
 </template>
 
 <style scoped>
+.preview-area {
+  container-type: size;
+}
+/* A altura vem da divisória, sem passar do tamanho real do aparelho nem da largura disponível. Os descontos
+   são o título (24 + 8 px), a borda do quadro (6 px) e o vão entre os dois quadros (24 px). */
+.preview-frame {
+  aspect-ratio: var(--w) / var(--h);
+  height: min(var(--h) * 1px, 100cqh - 38px, (50cqw - 18px) * var(--h) / var(--w));
+}
 /* O aviso só aparece em gerações demoradas, para não piscar nas rápidas. */
 .preview-busy {
   animation: preview-busy 0s 400ms both;

@@ -69,21 +69,20 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div v-if="open" class="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-[12vh]" @mousedown.self="open = false">
+  <div v-if="open" class="fixed inset-0 z-50 flex items-start justify-center bg-fill/60 pt-[12vh]" @mousedown.self="open = false">
     <div
       role="dialog"
       aria-modal="true"
       :aria-label="t('nav.palette')"
-      class="w-[560px] max-w-[92vw] overflow-hidden rounded-lg border border-line-strong bg-surface"
-      :style="{ boxShadow: 'var(--shadow)' }"
+      class="w-[560px] max-w-[92vw] overflow-hidden rounded border-2 border-ink bg-paper"
       @keydown="onKey"
     >
-      <div class="flex items-center gap-2 border-b border-line px-3">
-        <Search :size="15" class="text-faint" aria-hidden="true" />
+      <div class="flex items-center gap-2 border-b-2 border-ink px-4">
+        <Search :size="20" aria-hidden="true" />
         <input
           ref="input"
           v-model="query"
-          class="h-11 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-faint"
+          class="h-12 flex-1 bg-transparent text-base outline-none!"
           :placeholder="t('palette.placeholder')"
           role="combobox"
           aria-expanded="true"
@@ -91,22 +90,22 @@ function onKey(e: KeyboardEvent) {
           :aria-activedescendant="results[active] ? `cmd-${results[active]!.id}` : undefined"
         />
       </div>
-      <ul id="palette-list" role="listbox" class="max-h-[50vh] overflow-auto p-1">
+      <ul id="palette-list" role="listbox" class="max-h-[50vh] overflow-auto p-2">
         <li
           v-for="(c, i) in results"
           :id="`cmd-${c.id}`"
           :key="c.id"
           role="option"
           :aria-selected="i === active"
-          class="flex h-8 cursor-default items-center justify-between rounded px-2.5"
-          :class="i === active ? 'bg-active text-fg' : 'text-muted'"
+          class="flex h-10 cursor-default items-center justify-between rounded px-3"
+          :class="i === active ? 'bg-ink text-paper' : 'text-ink'"
           @mousemove="active = i"
           @click="run(c)"
         >
           <span>{{ c.label }}</span>
-          <kbd v-if="c.shortcut" class="text-[11px] text-faint">{{ c.shortcut }}</kbd>
+          <kbd v-if="c.shortcut" class="font-sans text-xs">{{ c.shortcut }}</kbd>
         </li>
-        <li v-if="!results.length" class="px-2.5 py-3 text-center text-faint">{{ t('palette.empty') }}</li>
+        <li v-if="!results.length" class="p-3 text-center text-soft">{{ t('palette.empty') }}</li>
       </ul>
     </div>
   </div>

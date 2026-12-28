@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const download = vi.hoisted(() => ({ downloadFile: vi.fn(), downloadArchive: vi.fn() }))
 vi.mock('../composables/useDownload', () => ({ useDownload: () => download }))
 
+import { nextTick } from 'vue'
 import QueueRow from './QueueRow.vue'
-import { freshPinia, mountApp, queueItem, report } from '../test/helpers'
+import { defaultOptions, useSettingsStore } from '../stores/settings'
+import { freshPinia, profile, mountApp, queueItem, report } from '../test/helpers'
 
 describe('QueueRow', () => {
   beforeEach(freshPinia)
@@ -35,7 +37,7 @@ describe('QueueRow', () => {
   it('has no link before the conversion ends', () => {
     const w = mountApp(QueueRow, { item: queueItem(), selected: false })
     expect(w.find('[aria-label^="Baixar"]').exists()).toBe(false)
-    expect(w.text()).toContain('PDF · 1,0 KB · 3 páginas')
+    expect(w.text()).toContain('PDF / 1,0 KB / 3 páginas')
   })
 
   it('shows progress and offers cancel while converting', async () => {
@@ -45,6 +47,19 @@ describe('QueueRow', () => {
     expect(w.find('[aria-label="Remover"]').exists()).toBe(false)
     await w.get('[aria-label="Cancelar"]').trigger('click')
     expect(w.emitted('cancel')).toHaveLength(1)
+  })
+
+  it('offers a new conversion only when a finished file has another format', async () => {
+    const job = { profile, options: defaultOptions() }
+    const w = mountApp(QueueRow, { item: queueItem({ status: 'done', jobId: 'j1', job, report: report('livro.xtch') }), selected: false })
+    expect(w.find('[aria-label^="Converter para"]').exists()).toBe(false)
+    useSettingsStore().setTarget('epub')
+    await nextTick()
+    await w.get('[aria-label="Converter para EPUB"]').trigger('click')
+    expect(w.emitted('retry')).toHaveLength(1)
+    expect(w.emitted('select')).toBeUndefined()
+    await w.setProps({ item: queueItem({ status: 'converting', job }) })
+    expect(w.find('[aria-label^="Converter para"]').exists()).toBe(false)
   })
 
   it('offers retry after an error', async () => {

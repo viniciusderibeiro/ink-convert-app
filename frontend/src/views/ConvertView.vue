@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Download, Eraser, Play, Square } from '@lucide/vue'
+import { Eraser, FileDown, FilePlus2, RefreshCw, Square } from '@lucide/vue'
 import DropZone from '../components/DropZone.vue'
 import QueueList from '../components/QueueList.vue'
 import QueueItemPanel from '../components/QueueItemPanel.vue'
 import PreviewPane from '../components/PreviewPane.vue'
 import OptionsPanel from '../components/OptionsPanel.vue'
-import StateMessage from '../components/StateMessage.vue'
+import PaneSplitter from '../components/PaneSplitter.vue'
+import ViewHeader from '../components/ViewHeader.vue'
 import { useQueueStore } from '../stores/queue'
 import { useDownload } from '../composables/useDownload'
 
@@ -17,6 +18,9 @@ const queue = useQueueStore()
 const { t } = useI18n()
 const { downloadFile, downloadArchive } = useDownload()
 
+/** Altura da fila, em % da área central. */
+const queueHeight = ref(40)
+const clearable = computed(() => queue.items.some((i) => ['done', 'error', 'cancelled'].includes(i.status)))
 const finished = computed(() => queue.items.filter((i) => i.status === 'done' && i.jobId))
 
 /** Um único arquivo vai direto; vários vão em um ZIP, para o navegador não abrir um aviso por arquivo. */
@@ -30,39 +34,42 @@ function downloadAll() {
 <template>
   <div class="flex min-w-0 flex-1">
     <main class="flex min-w-0 flex-1 flex-col">
-      <header class="flex h-10 shrink-0 items-center gap-2 border-b border-line px-4">
-        <h1 class="section-title flex-1">{{ t('queue.title') }} <span v-if="queue.counts.total" class="ml-1 normal-case tracking-normal text-faint">({{ queue.counts.total }})</span></h1>
-        <button type="button" class="btn btn-ghost" :disabled="!queue.counts.done && !queue.counts.error && !queue.items.some((i) => i.status === 'cancelled')" @click="queue.clearFinished()">
-          <Eraser :size="14" /> {{ t('queue.clearFinished') }}
-        </button>
-        <button type="button" class="btn" :disabled="!finished.length" @click="downloadAll">
-          <Download :size="14" /> {{ t('outputs.downloadAll') }}
-        </button>
-        <button v-if="queue.running" type="button" class="btn btn-danger" @click="queue.cancelAll()">
-          <Square :size="14" /> {{ t('queue.cancelAll') }}
-        </button>
-        <button type="button" class="btn btn-primary" :disabled="!queue.canConvert || queue.running" :title="`${t('queue.convertAll')} (Ctrl+Enter)`" @click="queue.convertAll()">
-          <Play :size="14" /> {{ t('queue.convertAll') }}
-        </button>
-      </header>
+      <ViewHeader :title="t('queue.title')" :count="queue.counts.total" />
 
-      <div v-if="!queue.items.length" class="flex-1 p-4">
-        <DropZone :active="dragging" @pick="emit('pick')" />
+      <div v-if="!queue.items.length" class="min-h-0 flex-1 p-4">
+        <DropZone class="h-full max-h-96" :active="dragging" @pick="emit('pick')" />
       </div>
-      <template v-else>
-        <div class="px-4 pt-3"><DropZone compact :active="dragging" @pick="emit('pick')" /></div>
-        <p v-if="queue.ignored" class="px-4 pt-2 text-[12px] text-warning" role="status">{{ t('import.unsupported', queue.ignored) }}</p>
-        <div class="flex min-h-0 flex-1 flex-col">
-          <div class="h-[38%] min-h-[120px] shrink-0 pt-2">
-            <QueueList v-if="queue.items.length" />
-            <StateMessage v-else :title="t('queue.empty')" :hint="t('queue.emptyHint')" compact />
+      <div v-else class="flex min-h-0 flex-1 flex-col">
+        <section class="flex min-h-48 shrink-0 flex-col gap-3 px-4 pt-4 pb-3" :style="{ height: `${queueHeight}%` }" :aria-label="t('queue.title')">
+          <p v-if="queue.ignored" class="notice" role="status">{{ t('import.unsupported', queue.ignored) }}</p>
+          <div class="min-h-0 flex-1 rounded border-[3px] border-dashed border-ink p-2" :class="dragging && 'bg-mist'">
+            <QueueList />
           </div>
-          <div class="flex min-h-0 flex-1 flex-col border-t border-line">
-            <QueueItemPanel v-if="queue.selected && (queue.selected.error || queue.selected.report || queue.selected.inputs.length > 1 || queue.selected.status === 'needsPassword')" :item="queue.selected" />
-            <PreviewPane />
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="btn btn-ghost" :disabled="!clearable" @click="queue.clearFinished()">
+              {{ t('queue.clearFinished') }} <Eraser :size="20" aria-hidden="true" />
+            </button>
+            <button type="button" class="btn" :title="`${t('import.choose')} (Ctrl+O)`" @click="emit('pick')">
+              {{ t('import.add') }} <FilePlus2 :size="20" aria-hidden="true" />
+            </button>
+            <button type="button" class="btn btn-primary" :disabled="!finished.length" @click="downloadAll">
+              {{ t('outputs.downloadAll') }} <FileDown :size="20" aria-hidden="true" />
+            </button>
+            <button v-if="queue.running" type="button" class="btn" @click="queue.cancelAll()">
+              {{ t('queue.cancelAll') }} <Square :size="20" aria-hidden="true" />
+            </button>
+            <button type="button" class="btn btn-primary" :disabled="!queue.canConvert || queue.running" :title="`${t('queue.convertAll')} (Ctrl+Enter)`" @click="queue.convertAll()">
+              {{ t('queue.convertAll') }} <RefreshCw :size="20" aria-hidden="true" />
+            </button>
           </div>
+        </section>
+        <PaneSplitter v-model="queueHeight" :label="t('preview.resize')" />
+        <!-- Lado a lado, os detalhes não tiram altura da prévia. -->
+        <div class="flex min-h-0 flex-1 flex-col xl:flex-row">
+          <QueueItemPanel v-if="queue.selected && (queue.selected.error || queue.selected.report || queue.selected.inputs.length > 1 || queue.selected.status === 'needsPassword')" :item="queue.selected" />
+          <PreviewPane />
         </div>
-      </template>
+      </div>
     </main>
     <OptionsPanel />
   </div>

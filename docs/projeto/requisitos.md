@@ -87,11 +87,10 @@ Algoritmo em Rust (edição estável atual), seguindo as boas práticas de:
 
 ### Design
 
-A interface se inspira na experiência do Obsidian (https://obsidian.md). O Obsidian **não é de código aberto**: use-o apenas como referência visual, sem copiar código, CSS, ícones ou marca.
+A interface imita a tela e-ink de um leitor, como papel digital. Detalhes em [identidade visual](../identidade-visual.md).
 
-- Tema escuro como padrão, com opção clara e de sistema.
+- Só preto, branco e dois cinzas. Tema claro como padrão, com opção escura (invertida) e de sistema.
 - Barra lateral estreita, painel central e painel de opções à direita.
-- Visual sóbrio, denso e sem excesso de bordas, com uma cor de destaque.
 - Paleta de comandos (`Ctrl/Cmd + P`) e atalhos de teclado.
 - Estados vazios, de carregamento, de sucesso e de erro em todas as telas.
 - Navegação por teclado, foco visível e contraste adequado.

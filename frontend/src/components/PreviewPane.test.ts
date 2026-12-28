@@ -119,6 +119,17 @@ describe('PreviewPane', () => {
     expect(w.text()).toContain('Página 3 de 3')
   })
 
+  it('keeps both frames in the shape of the device while zooming', async () => {
+    const w = mountApp(PreviewPane)
+    const q = useQueueStore()
+    q.items = [queueItem()]
+    q.select('item-1')
+    await vi.waitFor(() => expect(w.findAll('.preview-frame')).toHaveLength(2))
+    await w.get('[aria-label="Ampliar"]').trigger('click')
+    expect(w.get('img').attributes('style')).toContain('height: 150%')
+    for (const f of w.findAll('.preview-frame')) expect(f.attributes('style')).toBe('--w: 480; --h: 800;')
+  })
+
   it('shows the backend error', async () => {
     previewPage.mockRejectedValue({ code: 'pdf_failed', message: 'detalhe' })
     const w = mountApp(PreviewPane)

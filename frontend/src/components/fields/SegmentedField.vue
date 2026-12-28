@@ -18,12 +18,12 @@ function onKey(e: KeyboardEvent, options: { value: T; disabled?: boolean }[]) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1">
+  <div class="flex flex-col gap-2">
     <span class="field-label">{{ label }}</span>
     <div
       role="radiogroup"
       :aria-label="label"
-      class="gap-0.5 rounded-md bg-elevated p-0.5"
+      class="gap-0.5 rounded border-2 border-ink p-0.5"
       :class="columns ? 'grid' : 'flex'"
       :style="columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined"
       @keydown="onKey($event, options)"
@@ -37,8 +37,8 @@ function onKey(e: KeyboardEvent, options: { value: T; disabled?: boolean }[]) {
         :tabindex="model === o.value ? 0 : -1"
         :disabled="o.disabled"
         :title="o.title"
-        class="flex-1 min-w-0 h-6 px-2 rounded text-[12px] truncate transition-colors disabled:opacity-40"
-        :class="model === o.value ? 'bg-active text-fg font-medium shadow-sm' : 'text-muted hover:text-fg'"
+        class="h-8 min-w-0 flex-auto cursor-pointer truncate rounded-[2px] px-2 text-xs disabled:text-mist"
+        :class="model === o.value ? 'bg-ink text-paper' : 'hover:bg-fill hover:text-fill-ink'"
         @click="model = o.value"
       >
         {{ o.label }}

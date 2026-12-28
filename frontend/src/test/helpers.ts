@@ -22,6 +22,18 @@ export function fakeLayout() {
   }
 }
 
+/** O jsdom conhece `<dialog>`, mas não os métodos que o abrem e fecham. */
+export function fakeDialog() {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    if (!this.open) return
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
 export const profile: DeviceProfile = {
   id: 'xteink-x4-classic',
   name: 'Xteink X4',

@@ -17,6 +17,7 @@ O InkConvert é MIT. Dependências GPL, LGPL e AGPL são proibidas (verificado p
 | Debian, Alpine | Base das imagens | Várias; textos em `/usr/share/doc` e `/usr/share/licenses` das imagens |
 | Vue, Pinia, vue-i18n, @tanstack/vue-virtual, Tailwind CSS | Interface | MIT |
 | Lucide (@lucide/vue) | Ícones | ISC |
+| Lexend | Fonte da interface | OFL-1.1 (`frontend/src/assets/fonts/OFL.txt`) |
 | Playwright | Testes de ponta a ponta (não distribuído) | Apache-2.0 |
 | EPUBCheck (W3C) | Validação nos testes (não distribuído) | BSD-3-Clause |
 
@@ -25,5 +26,5 @@ O InkConvert é MIT. Dependências GPL, LGPL e AGPL são proibidas (verificado p
 - **xtctool** (GPL-3.0): apenas o README e a especificação pública dos formatos foram lidos;
   nenhum código foi copiado nem traduzido.
 - **Filee** (MIT): referência de experiência (arrastar e soltar, lote, histórico em JSON).
-- **Obsidian** (proprietário): apenas referência visual; nenhum código, CSS, ícone ou marca foi
+- **Obsidian** (proprietário): apenas referência visual, até a versão 0.2.0; nenhum código, CSS, ícone ou marca foi
   usado.

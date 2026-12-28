@@ -558,3 +558,33 @@ aplicativo desktop é removido (continua no histórico do git, até o commit `e5
 ### Verificação
 - `test-backend`: 211 testes, `cargo fmt` e Clippy. Frontend: ESLint, tipos, 81 testes e build. `e2e`: 12 passando.
 - Cópia dos dados do volume antigo para um novo: preferências, presets e histórico idênticos.
+
+## 2026-12-27 — Etapa 12 (identidade de papel digital, issue #2)
+
+- **D-V1 — Quatro tons.** A identidade inspirada no Obsidian sai. A interface usa só `#000000`, `#555555`, `#AAAAAA` e
+  `#FFFFFF`; estados se distinguem por ícone, texto e borda. O mapa dos componentes está em `docs/identidade-visual.md`.
+- **D-V2 — Tema claro como padrão.** O `settings.json` passa à versão 4. Um tema escuro gravado antes vira claro, porque
+  era o padrão da época e não dá para saber se foi escolhido; quem o prefere escolhe de novo.
+- **D-V4 — Presets.** Escolher um preset o aplica, sem o botão **Aplicar**. O seletor mostra "Nenhum" quando as opções
+  atuais não são iguais às de um preset.
+- **D-V5 — Prévia em cinza.** A página original aparece sem cor na interface; a conversão não muda.
+- **D-V6 — Medidas do Figma.** Dos tokens exportados valem só os tamanhos e os espaços. As cores continuam as da D-V1.
+- **D-V7 — Outro formato.** As setas aparecem só em itens concluídos cujo formato difere do escolhido. Mudar outras opções
+  não as mostra. O resultado anterior sai da fila, mas continua no histórico.
+- **D-V8 — Quadros da prévia.** Têm a proporção do perfil e a altura que a divisória deixa, até a resolução do aparelho em
+  pixels CSS (480×800 no X4).
+- **D-V9 — Lista própria no seletor.** Estilizar a lista do `<select>` só funciona em navegadores recentes.
+- **D-V11 — Sem saída em BMP.** A interface não o oferece mais, nem com perfis ou preferências antigos; o motor e a linha de
+  comando ainda o geram. Como entrada, continua aceito.
+- **D-V12 — Sem animação de tela.** O efeito e-ink e a opção `refreshEffect` saíram. Um `settings.json` que ainda a traga
+  continua válido: o campo é ignorado.
+- **D-V13 — Cache do typst esvaziado a cada diagramação.** O typst memoriza tudo em um cache global. O servidor guardava
+  cerca de 85 MB por livro e chegava ao limite de 4 GB em uns 60; agora fica em torno de 150 MB.
+- **D-V14 — Números só mudam ao sair do campo.** Um campo vazio em Configurações fazia o servidor recusar todas as
+  gravações seguintes (`NumberField.vue`).
+
+### Verificação
+- Backend: `cargo fmt`, Clippy e 212 testes. Frontend: ESLint, tipos, 101 testes e build.
+- `e2e` nos contêineres: 64 passando (32 no Chromium e 32 no Firefox): 7 origens × 5 destinos, cada opção do painel, fluxos
+  de uso e pedidos inválidos.
+- Escala: o tempo cresce de forma linear com o tamanho, em cerca de 14 ms por página de texto (até 1.658 páginas).

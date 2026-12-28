@@ -2,7 +2,7 @@
 
 [← Voltar ao README](../README.md)
 
-Qualquer formato da tabela pode ser convertido em qualquer outro.
+Qualquer formato da tabela pode ser convertido em qualquer outro. Arquivos **BMP** são aceitos só como entrada.
 
 | Formato | Saída gerada |
 | --- | --- |
@@ -11,7 +11,6 @@ Qualquer formato da tabela pode ser convertido em qualquer outro.
 | XTCH | Várias páginas em 4 tons de cinza (páginas XTH) |
 | EPUB | EPUB 3 refluível, com capa, metadados, sumário e imagens |
 | TXT | UTF-8, na ordem de leitura |
-| BMP | Uma imagem por página (`nome_001.bmp`…), 8 bits em tons de cinza |
 
 ## O que esperar de cada conversão
 
@@ -20,7 +19,7 @@ Qualquer formato da tabela pode ser convertido em qualquer outro.
 - **Texto para páginas** (EPUB ou TXT para os demais): o texto é paginado para a tela do aparelho. O
   layout do EPUB pode ser simplificado.
 - **XTC para XTCH:** os tons de cinza já perdidos não são recuperados.
-- **Formatos Xteink e BMP:** não guardam cores.
+- **Formatos Xteink:** não guardam cores.
 
 O aplicativo avisa sobre essas perdas antes de converter.
 

@@ -5,7 +5,7 @@ Execute antes de cada versão. Anote o modelo (Classic/Pro), a versão do firmwa
 ## Preparação
 1. Gere os arquivos de teste com o app (padrões: X4 Classic, Atkinson, intensidade 1,0):
    - `texto.txt` → XTC e XTCH (fonte 9 pt, margens 3 mm).
-   - um EPUB com capa, sumário e imagens → XTC, XTCH, PDF e BMP.
+   - um EPUB com capa, sumário e imagens → XTC, XTCH e PDF.
    - um PDF com texto e um PDF escaneado → XTC e XTCH.
    - três BMPs combinados → XTC.
 2. Copie para o cartão SD do aparelho.
@@ -21,9 +21,8 @@ Execute antes de cada versão. Anote o modelo (Classic/Pro), a versão do firmwa
 | 6 | Sumário/capítulos (XTC/XTCH de EPUB) | Se o firmware suportar capítulos, eles levam à página certa; se não, o arquivo abre normalmente |
 | 7 | Capa | A primeira página do XTC de EPUB é a capa |
 | 8 | PDF | Abre e pagina; texto legível |
-| 9 | BMP | Cada página abre como imagem |
-| 10 | Legibilidade | Texto nítido sem serrilhado excessivo; teste com e sem dithering |
-| 11 | X4 Pro | Confirmar a resolução real; se diferente de 480 × 800, atualizar `profiles.json` |
+| 9 | Legibilidade | Texto nítido sem serrilhado excessivo; teste com e sem dithering |
+| 10 | X4 Pro | Confirmar a resolução real; se diferente de 480 × 800, atualizar `profiles.json` |
 
 ## Registro
 | Data | Modelo | Firmware | Itens com falha | Observações |
